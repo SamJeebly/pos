@@ -1,4 +1,4 @@
-from app.common.time_utils import utcnow
+from app.utils.time_utils import utcnow
 from app.extensions import db
 
 

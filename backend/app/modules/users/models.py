@@ -1,6 +1,6 @@
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.common.time_utils import utcnow
+from app.utils.time_utils import utcnow
 from app.extensions import db
 
 

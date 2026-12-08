@@ -47,7 +47,9 @@ def apply_sorting(query, sort_map: dict, default_order: list):
         col = sort_map[sort_by]
         order_expr = col.desc() if sort_dir == 'desc' else col.asc()
         return query.order_by(order_expr)
-    return query.order_by(*default_order)
+    if default_order:
+        return query.order_by(*default_order)
+    return query
 
 
 def paginate_query(query, serializer, default_per_page=10):

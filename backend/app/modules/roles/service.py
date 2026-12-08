@@ -1,4 +1,4 @@
-from app.common.permissions import (
+from app.utils.permissions import (
     ALL_PERMISSION_CODES,
     COMPANY_PERMISSION_CODES,
     SYSTEM_ROLE_COMPANY_ADMIN,

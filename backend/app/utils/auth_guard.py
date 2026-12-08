@@ -5,8 +5,8 @@ from functools import wraps
 import jwt
 from flask import current_app, g, request
 
-from app.common.responses import error_response
 from app.extensions import db
+from app.utils.responses import error_response
 
 
 def generate_access_token(user) -> tuple[str, str]:
@@ -109,7 +109,6 @@ def require_super_admin(fn):
 
 
 def require_company_user(fn):
-    """Ensures the caller is a company-scoped user (not a global Super Admin without company context)."""
     @wraps(fn)
     @require_auth
     def wrapper(*args, **kwargs):
@@ -124,7 +123,6 @@ def require_company_user(fn):
 
 
 def require_permission(*required_permissions: str):
-    """Backend permission check decorator; Super Admin bypasses permission checks."""
     def decorator(fn):
         @wraps(fn)
         @require_auth
@@ -145,11 +143,6 @@ def require_permission(*required_permissions: str):
 
 
 def is_outlet_scoped_user(user) -> bool:
-    """
-    Company Admin has full company-wide outlet visibility.
-    Non-admin users who have assigned outlets (or lack broad management permissions)
-    are restricted to their mapped outlets only.
-    """
     if user.is_super_admin or user.is_company_admin:
         return False
     if len(user.assigned_outlet_ids) > 0:
@@ -160,17 +153,12 @@ def is_outlet_scoped_user(user) -> bool:
 
 
 def get_allowed_outlet_ids(user):
-    """Returns None when user has full company outlet access, or a set[int] when outlet-scoped."""
     if not is_outlet_scoped_user(user):
         return None
     return set(user.assigned_outlet_ids)
 
 
 def reject_cross_company_payload(data: dict, user):
-    """
-    Tenant isolation guard (FR-02):
-    Never trust a client-supplied company_id. Reject mismatched company_id with 403.
-    """
     if user.is_super_admin:
         return None
     if 'company_id' in data and data['company_id'] not in (None, ''):

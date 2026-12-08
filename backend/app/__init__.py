@@ -6,9 +6,10 @@ from flask_cors import CORS
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from app.common.responses import error_response, success_response
 from app.config import CONFIG_MAP, INSTANCE_DIR
 from app.extensions import db, migrate
+from app.utils.exceptions import APIException
+from app.utils.responses import error_response, success_response
 
 load_dotenv()
 
@@ -41,7 +42,7 @@ def create_app(config_name: str = None):
         supports_credentials=True,
     )
 
-    # Import all modular models so SQLAlchemy & Alembic discover every table
+    # Import all modular models & blueprints so SQLAlchemy & Alembic discover every table
     from app.modules.auth import auth_bp  # noqa: F401
     from app.modules.companies import companies_bp  # noqa: F401
     from app.modules.dashboard import dashboard_bp  # noqa: F401
@@ -76,6 +77,10 @@ def create_app(config_name: str = None):
     @app.route('/api/health', methods=['GET'])
     def health():
         return success_response(data={'status': 'ok', 'service': 'odms-backend'})
+
+    @app.errorhandler(APIException)
+    def handle_api_exception(exc: APIException):
+        return error_response(exc.message, exc.status_code, errors=exc.errors, code=exc.code)
 
     @app.errorhandler(404)
     def handle_404(_err):

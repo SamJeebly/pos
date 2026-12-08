@@ -3,8 +3,7 @@
     <!-- Left 50%: Brand Logo + Standard Framed Hero Visual -->
     <div
       class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-4 p-xl-5 text-white position-relative overflow-hidden"
-      style="background: linear-gradient(155deg, #163758 0%, #0f2740 68%, #4d132b 100%);"
-    >
+      style="background: linear-gradient(155deg, #163758 0%, #0f2740 68%, #4d132b 100%);">
       <!-- Top Brand Logo -->
       <div class="d-flex align-items-center justify-content-between">
         <a routerLink="/login" class="d-flex align-items-center gap-3 text-white text-decoration-none">
@@ -14,25 +13,24 @@
             <div class="text-white-50" style="font-size: 0.75rem;">Order Delivery Management Suite</div>
           </div>
         </a>
-        <span class="badge rounded-pill bg-white bg-opacity-10 border border-white border-opacity-25 px-3 py-2 fw-normal">
+        <span
+          class="badge rounded-pill bg-white bg-opacity-10 border border-white border-opacity-25 px-3 py-2 fw-normal">
           <i class="bi bi-rocket-takeoff text-info me-1"></i>Instant Provisioning
         </span>
       </div>
 
       <!-- Middle Framed Hero Image (Clean Top & Bottom Cut/Framing) -->
       <div class="my-4">
-        <div class="rounded-4 overflow-hidden shadow-lg border border-white border-opacity-10 bg-dark" style="max-height: 360px;">
-          <img
-            src="assets/auth-hero.jpg"
-            alt="ODMS Company Onboarding"
-            class="w-100 h-100 object-fit-cover d-block"
-            style="max-height: 360px; object-position: center;"
-          />
+        <div class="rounded-4 overflow-hidden shadow-lg border border-white border-opacity-10 bg-dark"
+          style="max-height: 360px;">
+          <img src="assets/auth-hero.jpg" alt="ODMS Company Onboarding" class="w-100 h-100 object-fit-cover d-block"
+            style="max-height: 360px; object-position: center;" />
         </div>
         <div class="mt-4">
           <h3 class="fw-bold mb-2">Launch Your Delivery Workspace in Seconds</h3>
           <p class="text-white-50 small mb-3">
-            Register your company and automatically receive an isolated Company Admin workspace with custom roles, outlets, and rider management.
+            Register your company and automatically receive an isolated Company Admin workspace with custom roles,
+            outlets, and rider management.
           </p>
           <div class="d-flex flex-wrap gap-2">
             <span class="badge rounded-pill bg-white bg-opacity-10 text-white fw-normal px-3 py-2">
@@ -49,7 +47,8 @@
       </div>
 
       <!-- Bottom Strip -->
-      <div class="d-flex align-items-center justify-content-between small text-white-50 pt-3 border-top border-white border-opacity-10">
+      <div
+        class="d-flex align-items-center justify-content-between small text-white-50 pt-3 border-top border-white border-opacity-10">
         <span><i class="bi bi-cpu me-1"></i>Angular 16 &middot; Bootstrap 5 &middot; Python Flask</span>
         <span>v2.0 MVP</span>
       </div>
@@ -97,43 +96,28 @@
               <label for="regCompany" class="form-label small fw-semibold">Company Name *</label>
               <div class="input-group">
                 <span class="input-group-text bg-light"><i class="bi bi-building text-muted"></i></span>
-                <input
-                  id="regCompany"
-                  type="text"
-                  class="form-control"
-                  formControlName="company_name"
+                <input id="regCompany" type="text" class="form-control" formControlName="company_name"
                   placeholder="e.g. Swift Logistics LLC"
-                  [class.is-invalid]="form.get('company_name')?.touched && form.get('company_name')?.invalid"
-                />
+                  [class.is-invalid]="form.get('company_name')?.touched && form.get('company_name')?.invalid" />
               </div>
-              <div class="invalid-feedback d-block" *ngIf="form.get('company_name')?.touched && form.get('company_name')?.invalid">
+              <div class="invalid-feedback d-block"
+                *ngIf="form.get('company_name')?.touched && form.get('company_name')?.invalid">
                 Company name is required.
               </div>
             </div>
 
             <div class="col-md-4">
               <label for="regCode" class="form-label small fw-semibold">Code</label>
-              <input
-                id="regCode"
-                type="text"
-                class="form-control"
-                formControlName="company_code"
-                placeholder="Auto"
-              />
+              <input id="regCode" type="text" class="form-control" formControlName="company_code" placeholder="Auto" />
             </div>
 
             <div class="col-md-6">
               <label for="regName" class="form-label small fw-semibold">Admin Full Name *</label>
               <div class="input-group">
                 <span class="input-group-text bg-light"><i class="bi bi-person text-muted"></i></span>
-                <input
-                  id="regName"
-                  type="text"
-                  class="form-control"
-                  formControlName="name"
+                <input id="regName" type="text" class="form-control" formControlName="name"
                   placeholder="e.g. Rohan Mehta"
-                  [class.is-invalid]="form.get('name')?.touched && form.get('name')?.invalid"
-                />
+                  [class.is-invalid]="form.get('name')?.touched && form.get('name')?.invalid" />
               </div>
               <div class="invalid-feedback d-block" *ngIf="form.get('name')?.touched && form.get('name')?.invalid">
                 Full name is required.
@@ -144,13 +128,8 @@
               <label for="regPhone" class="form-label small fw-semibold">Phone</label>
               <div class="input-group">
                 <span class="input-group-text bg-light"><i class="bi bi-telephone text-muted"></i></span>
-                <input
-                  id="regPhone"
-                  type="text"
-                  class="form-control"
-                  formControlName="phone"
-                  placeholder="+971-50-000-0000"
-                />
+                <input id="regPhone" type="text" class="form-control" formControlName="phone"
+                  placeholder="+971-50-000-0000" />
               </div>
             </div>
 
@@ -158,14 +137,9 @@
               <label for="regEmail" class="form-label small fw-semibold">Work Email *</label>
               <div class="input-group">
                 <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
-                <input
-                  id="regEmail"
-                  type="email"
-                  class="form-control"
-                  formControlName="email"
+                <input id="regEmail" type="email" class="form-control" formControlName="email"
                   placeholder="admin@yourcompany.com"
-                  [class.is-invalid]="form.get('email')?.touched && form.get('email')?.invalid"
-                />
+                  [class.is-invalid]="form.get('email')?.touched && form.get('email')?.invalid" />
               </div>
               <div class="invalid-feedback d-block" *ngIf="form.get('email')?.touched && form.get('email')?.invalid">
                 Please enter a valid work email address.
@@ -176,24 +150,16 @@
               <label for="regPassword" class="form-label small fw-semibold">Password *</label>
               <div class="input-group">
                 <span class="input-group-text bg-light"><i class="bi bi-lock text-muted"></i></span>
-                <input
-                  id="regPassword"
-                  [type]="showPassword ? 'text' : 'password'"
-                  class="form-control"
-                  formControlName="password"
-                  placeholder="Min 6 chars"
-                  [class.is-invalid]="form.get('password')?.touched && form.get('password')?.invalid"
-                />
-                <button
-                  type="button"
-                  class="btn btn-outline-secondary"
-                  (click)="showPassword = !showPassword"
-                  aria-label="Toggle password"
-                >
+                <input id="regPassword" [type]="showPassword ? 'text' : 'password'" class="form-control"
+                  formControlName="password" placeholder="Min 6 chars"
+                  [class.is-invalid]="form.get('password')?.touched && form.get('password')?.invalid" />
+                <button type="button" class="btn btn-outline-secondary" (click)="showPassword = !showPassword"
+                  aria-label="Toggle password">
                   <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
                 </button>
               </div>
-              <div class="invalid-feedback d-block" *ngIf="form.get('password')?.touched && form.get('password')?.invalid">
+              <div class="invalid-feedback d-block"
+                *ngIf="form.get('password')?.touched && form.get('password')?.invalid">
                 Min 6 characters required.
               </div>
             </div>
@@ -202,40 +168,26 @@
               <label for="regConfirm" class="form-label small fw-semibold">Confirm Password *</label>
               <div class="input-group">
                 <span class="input-group-text bg-light"><i class="bi bi-shield-lock text-muted"></i></span>
-                <input
-                  id="regConfirm"
-                  [type]="showConfirmPassword ? 'text' : 'password'"
-                  class="form-control"
-                  formControlName="confirm_password"
-                  placeholder="Re-enter password"
-                  [class.is-invalid]="
+                <input id="regConfirm" [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
+                  formControlName="confirm_password" placeholder="Re-enter password" [class.is-invalid]="
                     form.get('confirm_password')?.touched &&
                     (form.get('confirm_password')?.invalid || form.errors?.['passwordMismatch'])
-                  "
-                />
-                <button
-                  type="button"
-                  class="btn btn-outline-secondary"
-                  (click)="showConfirmPassword = !showConfirmPassword"
-                  aria-label="Toggle confirm password"
-                >
+                  " />
+                <button type="button" class="btn btn-outline-secondary"
+                  (click)="showConfirmPassword = !showConfirmPassword" aria-label="Toggle confirm password">
                   <i class="bi" [ngClass]="showConfirmPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
                 </button>
               </div>
-              <div
-                class="invalid-feedback d-block"
-                *ngIf="form.get('confirm_password')?.touched && form.errors?.['passwordMismatch']"
-              >
+              <div class="invalid-feedback d-block"
+                *ngIf="form.get('confirm_password')?.touched && form.errors?.['passwordMismatch']">
                 Passwords do not match.
               </div>
             </div>
           </div>
 
-          <button
-            type="submit"
+          <button type="submit"
             class="btn btn-primary w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2 mt-4"
-            [disabled]="loading"
-          >
+            [disabled]="loading">
             <span *ngIf="loading" class="spinner-border spinner-border-sm"></span>
             <i *ngIf="!loading" class="bi bi-person-plus-fill fs-5"></i>
             <span>{{ loading ? 'Creating Workspace...' : 'Create Company Workspace' }}</span>
