@@ -25,7 +25,8 @@ c:\Sam\POS\
 │   │       └── docs/              # OpenAPI 3.0 spec + Swagger UI (/api/docs)
 │   ├── migrations/                # Alembic migrations
 │   └── tests/                     # Pytest acceptance test suite
-├── frontend/                      # Direct Angular 16 + Bootstrap 5.3 + Bootstrap Icons
+├── frontend/                      # Angular 16 + Bootstrap 5.3 + Bootstrap Icons
+├── frontend-react/                # React 18 + Vite + Bootstrap 5.3 + Bootstrap Icons
 └── docs/
     ├── ARCHITECTURE_AND_ERD.md
     └── ODMS_API.postman_collection.json
@@ -50,12 +51,24 @@ cd c:\Sam\POS\backend
 ### 2. Frontend (Angular 16 + Bootstrap 5)
 
 ```powershell
-cd c:\Sam\POS\frontend
+cd frontend
 npx ng serve --port 4201
 ```
 
 - App URL: `http://localhost:4201`
 - Production build: `npm run build`
+
+### 3. Frontend (React 18 + Vite + Bootstrap 5)
+
+```powershell
+cd frontend-react
+npm install
+npm run dev
+```
+
+- App URL: `http://localhost:5173`
+- Production build: `npm run build`
+- Full documentation: [frontend-react/README.md](frontend-react/README.md)
 
 ## Demo Login Credentials (Seeded)
 

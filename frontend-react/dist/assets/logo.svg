@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="jeeblyGrad" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DC1D47"/>
+      <stop offset="100%" stop-color="#163758"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#jeeblyGrad)"/>
+  <path d="M12 18.5C12 16.567 13.567 15 15.5 15H26.5C28.433 15 30 16.567 30 18.5V29H15.5C13.567 29 12 27.433 12 25.5V18.5Z" fill="white" fill-opacity="0.96"/>
+  <path d="M30 20H34.2C35.1 20 35.92 20.49 36.35 21.28L38.4 25.1C38.6 25.47 38.7 25.88 38.7 26.3V29H30V20Z" fill="white" fill-opacity="0.82"/>
+  <circle cx="18" cy="31.5" r="3.5" fill="#163758" stroke="white" stroke-width="2"/>
+  <circle cx="33.5" cy="31.5" r="3.5" fill="#163758" stroke="white" stroke-width="2"/>
+  <path d="M16 20.5H25M16 24H22" stroke="#DC1D47" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
