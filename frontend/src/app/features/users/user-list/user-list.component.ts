@@ -24,7 +24,16 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../core/interceptors/auth.interceptor';
-import { notSelfManagerValidator } from '../../../core/validators/custom-validators';
+import {
+  noWhitespaceValidator,
+  notSelfManagerValidator,
+  phoneNumberValidator,
+  strictEmailValidator,
+} from '../../../core/validators/custom-validators';
+import {
+  CommonTableColumn,
+  TableSortEvent,
+} from '../../../shared/components/common-table/common-table.component';
 
 @Component({
   selector: 'app-user-list',
@@ -51,10 +60,20 @@ export class UserListComponent implements OnInit, OnDestroy {
   sortBy = 'created_at';
   sortDir: 'asc' | 'desc' = 'desc';
 
-  showModal = false;
+  showFormDrawer = false;
   editingUser: AuthUser | null = null;
   viewingUser: AuthUser | null = null;
+  showPassword = false;
   form: FormGroup;
+
+  columns: CommonTableColumn[] = [
+    { key: 'name', label: 'User', sortable: true },
+    { key: 'role', label: 'Role', sortable: true },
+    { key: 'manager', label: 'Manager', sortable: true },
+    { key: 'outlets', label: 'Assigned Outlets' },
+    { key: 'status', label: 'Status', sortable: true },
+    { key: 'actions', label: 'Actions', align: 'right' },
+  ];
 
   private readonly refresh$ = new Subject<void>();
   private readonly destroy$ = new Subject<void>();
@@ -68,14 +87,22 @@ export class UserListComponent implements OnInit, OnDestroy {
     private toast: ToastService
   ) {
     this.form = this.fb.group({
-      name: ['', [Validators.required, Validators.maxLength(150)]],
-      email: ['', [Validators.required, Validators.email]],
-      phone: [''],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      name: ['', [Validators.required, noWhitespaceValidator(), Validators.minLength(2), Validators.maxLength(150)]],
+      email: ['', [Validators.required, strictEmailValidator(), Validators.maxLength(150)]],
+      phone: ['', [phoneNumberValidator()]],
+      password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(64)]],
       role_id: ['', [Validators.required]],
       manager_id: ['', [notSelfManagerValidator(() => this.editingUser?.id ?? null)]],
       outlet_ids: [[] as number[]],
     });
+  }
+
+  get activeFilterCount(): number {
+    return (this.roleFilter ? 1 : 0) + (this.statusFilter ? 1 : 0);
+  }
+
+  get selectedRoleFilterName(): string {
+    return this.roles.find((r) => String(r.id) === String(this.roleFilter))?.name || '';
   }
 
   ngOnInit(): void {
@@ -83,7 +110,7 @@ export class UserListComponent implements OnInit, OnDestroy {
     this.loadLookups();
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(350), distinctUntilChanged(), takeUntil(this.destroy$))
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
       .subscribe(() => {
         this.page = 1;
         this.refresh$.next();
@@ -129,18 +156,14 @@ export class UserListComponent implements OnInit, OnDestroy {
       .getRoles({ per_page: 100, status: 'active' })
       .pipe(catchError(() => of(null)), takeUntil(this.destroy$))
       .subscribe((res) => {
-        if (res) {
-          this.roles = res.items;
-        }
+        if (res) this.roles = res.items;
       });
 
     this.api
       .getOutlets({ per_page: 100 })
       .pipe(catchError(() => of(null)), takeUntil(this.destroy$))
       .subscribe((res) => {
-        if (res) {
-          this.outlets = res.items;
-        }
+        if (res) this.outlets = res.items;
       });
   }
 
@@ -151,19 +174,31 @@ export class UserListComponent implements OnInit, OnDestroy {
       .subscribe((items) => (this.managers = items));
   }
 
-  openCreateModal(): void {
+  openCreateDrawer(): void {
+    this.viewingUser = null;
     this.editingUser = null;
     this.formError = '';
-    this.form.reset({ name: '', email: '', phone: '', password: '', role_id: '', manager_id: '', outlet_ids: [] });
-    this.form.get('password')?.setValidators([Validators.required, Validators.minLength(6)]);
+    this.showPassword = false;
+    this.form.reset({
+      name: '',
+      email: '',
+      phone: '',
+      password: '',
+      role_id: '',
+      manager_id: '',
+      outlet_ids: [],
+    });
+    this.form.get('password')?.setValidators([Validators.required, Validators.minLength(6), Validators.maxLength(64)]);
     this.form.get('password')?.updateValueAndValidity();
     this.loadManagers(null);
-    this.showModal = true;
+    this.showFormDrawer = true;
   }
 
-  openEditModal(user: AuthUser): void {
+  openEditDrawer(user: AuthUser): void {
+    this.viewingUser = null;
     this.editingUser = user;
     this.formError = '';
+    this.showPassword = false;
     this.form.reset({
       name: user.name,
       email: user.email,
@@ -173,22 +208,23 @@ export class UserListComponent implements OnInit, OnDestroy {
       manager_id: user.manager_id ?? '',
       outlet_ids: [...(user.outlet_ids || [])],
     });
-    this.form.get('password')?.setValidators([Validators.minLength(6)]);
+    this.form.get('password')?.setValidators([Validators.minLength(6), Validators.maxLength(64)]);
     this.form.get('password')?.updateValueAndValidity();
     this.loadManagers(user.id);
-    this.showModal = true;
+    this.showFormDrawer = true;
   }
 
-  openViewModal(user: AuthUser): void {
+  openViewDrawer(user: AuthUser): void {
+    this.showFormDrawer = false;
     this.viewingUser = user;
   }
 
-  closeViewModal(): void {
+  closeViewDrawer(): void {
     this.viewingUser = null;
   }
 
-  closeModal(): void {
-    this.showModal = false;
+  closeFormDrawer(): void {
+    this.showFormDrawer = false;
   }
 
   onOutletIdsChange(ids: number[]): void {
@@ -205,9 +241,9 @@ export class UserListComponent implements OnInit, OnDestroy {
     this.formError = '';
     const v = this.form.value;
     const payload: Record<string, any> = {
-      name: v.name,
-      email: v.email,
-      phone: v.phone,
+      name: v.name.trim(),
+      email: v.email.trim(),
+      phone: v.phone?.trim() || '',
       role_id: Number(v.role_id),
       manager_id: v.manager_id ? Number(v.manager_id) : null,
       outlet_ids: v.outlet_ids || [],
@@ -223,7 +259,7 @@ export class UserListComponent implements OnInit, OnDestroy {
     req$.pipe(finalize(() => (this.saving = false))).subscribe({
       next: () => {
         this.toast.success(this.editingUser ? 'User updated successfully.' : 'User created successfully.');
-        this.showModal = false;
+        this.showFormDrawer = false;
         this.refresh$.next();
       },
       error: (err) => {
@@ -240,7 +276,7 @@ export class UserListComponent implements OnInit, OnDestroy {
         title: nextState ? 'Activate User?' : 'Deactivate User?',
         message: nextState
           ? `Activate "${user.name}" so they can sign in?`
-          : `Deactivate "${user.name}"? They will no longer be able to access the workspace.`,
+          : `Deactivate "${user.name}"? They will lose workspace access.`,
         confirmText: nextState ? 'Activate' : 'Deactivate',
         variant: nextState ? 'success' : 'danger',
         icon: nextState ? 'bi-person-check-fill' : 'bi-person-slash',
@@ -262,6 +298,20 @@ export class UserListComponent implements OnInit, OnDestroy {
     this.refresh$.next();
   }
 
+  resetFilters(): void {
+    this.roleFilter = '';
+    this.statusFilter = '';
+    this.page = 1;
+    this.refresh$.next();
+  }
+
+  onSortChange(ev: TableSortEvent): void {
+    this.sortBy = ev.sortBy;
+    this.sortDir = ev.sortDir;
+    this.page = 1;
+    this.refresh$.next();
+  }
+
   onPageChange(nextPage: number): void {
     this.page = nextPage;
     this.refresh$.next();
@@ -271,22 +321,6 @@ export class UserListComponent implements OnInit, OnDestroy {
     this.perPage = nextSize;
     this.page = 1;
     this.refresh$.next();
-  }
-
-  toggleSort(column: string): void {
-    if (this.sortBy === column) {
-      this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
-    } else {
-      this.sortBy = column;
-      this.sortDir = 'asc';
-    }
-    this.page = 1;
-    this.refresh$.next();
-  }
-
-  getSortIcon(column: string): string {
-    if (this.sortBy !== column) return 'bi-arrow-down-up text-muted opacity-50';
-    return this.sortDir === 'asc' ? 'bi-sort-up text-primary' : 'bi-sort-down text-primary';
   }
 
   ngOnDestroy(): void {

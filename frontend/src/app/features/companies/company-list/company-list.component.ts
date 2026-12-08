@@ -17,6 +17,16 @@ import { ApiService } from '../../../core/services/api.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../core/interceptors/auth.interceptor';
+import {
+  codeValidator,
+  noWhitespaceValidator,
+  phoneNumberValidator,
+  strictEmailValidator,
+} from '../../../core/validators/custom-validators';
+import {
+  CommonTableColumn,
+  TableSortEvent,
+} from '../../../shared/components/common-table/common-table.component';
 
 @Component({
   selector: 'app-company-list',
@@ -37,10 +47,20 @@ export class CompanyListComponent implements OnInit, OnDestroy {
   sortBy = 'created_at';
   sortDir: 'asc' | 'desc' = 'desc';
 
-  showModal = false;
+  showFormDrawer = false;
   editingCompany: Company | null = null;
   viewingCompany: Company | null = null;
+  showAdminPwd = false;
   form: FormGroup;
+
+  columns: CommonTableColumn[] = [
+    { key: 'name', label: 'Company', sortable: true },
+    { key: 'code', label: 'Code', sortable: true },
+    { key: 'email', label: 'Contact', sortable: true },
+    { key: 'resources', label: 'Resources' },
+    { key: 'status', label: 'Status', sortable: true },
+    { key: 'actions', label: 'Actions', align: 'right' },
+  ];
 
   private readonly refresh$ = new Subject<void>();
   private readonly destroy$ = new Subject<void>();
@@ -54,9 +74,13 @@ export class CompanyListComponent implements OnInit, OnDestroy {
     this.form = this.buildForm();
   }
 
+  get activeFilterCount(): number {
+    return this.statusFilter ? 1 : 0;
+  }
+
   ngOnInit(): void {
     this.searchControl.valueChanges
-      .pipe(debounceTime(350), distinctUntilChanged(), takeUntil(this.destroy$))
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
       .subscribe(() => {
         this.page = 1;
         this.refresh$.next();
@@ -98,59 +122,30 @@ export class CompanyListComponent implements OnInit, OnDestroy {
 
   private buildForm(): FormGroup {
     return this.fb.group({
-      name: ['', [Validators.required, Validators.maxLength(150)]],
-      code: ['', [Validators.maxLength(50)]],
-      email: ['', [Validators.email]],
-      phone: [''],
-      address: [''],
-      admin_name: ['', [Validators.required]],
-      admin_email: ['', [Validators.required, Validators.email]],
-      admin_password: ['', [Validators.required, Validators.minLength(6)]],
-      admin_phone: [''],
+      name: ['', [Validators.required, noWhitespaceValidator(), Validators.minLength(2), Validators.maxLength(150)]],
+      code: ['', [codeValidator(2, 30)]],
+      email: ['', [strictEmailValidator(), Validators.maxLength(150)]],
+      phone: ['', [phoneNumberValidator()]],
+      address: ['', [Validators.maxLength(300)]],
+      admin_name: ['', [Validators.required, noWhitespaceValidator(), Validators.minLength(2), Validators.maxLength(150)]],
+      admin_email: ['', [Validators.required, strictEmailValidator(), Validators.maxLength(150)]],
+      admin_password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(64)]],
+      admin_phone: ['', [phoneNumberValidator()]],
     });
   }
 
-  onStatusFilterChange(): void {
-    this.page = 1;
-    this.refresh$.next();
-  }
-
-  onPageChange(nextPage: number): void {
-    this.page = nextPage;
-    this.refresh$.next();
-  }
-
-  onPerPageChange(nextSize: number): void {
-    this.perPage = nextSize;
-    this.page = 1;
-    this.refresh$.next();
-  }
-
-  toggleSort(column: string): void {
-    if (this.sortBy === column) {
-      this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
-    } else {
-      this.sortBy = column;
-      this.sortDir = 'asc';
-    }
-    this.page = 1;
-    this.refresh$.next();
-  }
-
-  getSortIcon(column: string): string {
-    if (this.sortBy !== column) return 'bi-arrow-down-up text-muted opacity-50';
-    return this.sortDir === 'asc' ? 'bi-sort-up text-primary' : 'bi-sort-down text-primary';
-  }
-
-  openCreateModal(): void {
+  openCreateDrawer(): void {
+    this.viewingCompany = null;
     this.editingCompany = null;
     this.formError = '';
+    this.showAdminPwd = false;
     this.form.reset();
     this.setAdminValidators(true);
-    this.showModal = true;
+    this.showFormDrawer = true;
   }
 
-  openEditModal(company: Company): void {
+  openEditDrawer(company: Company): void {
+    this.viewingCompany = null;
     this.editingCompany = company;
     this.formError = '';
     this.form.reset({
@@ -161,37 +156,50 @@ export class CompanyListComponent implements OnInit, OnDestroy {
       address: company.address || '',
     });
     this.setAdminValidators(false);
-    this.showModal = true;
+    this.showFormDrawer = true;
   }
 
-  openViewModal(company: Company): void {
+  openViewDrawer(company: Company): void {
+    this.showFormDrawer = false;
     this.viewingCompany = company;
+    this.api
+      .getCompany(company.id)
+      .pipe(catchError(() => of(null)), takeUntil(this.destroy$))
+      .subscribe((full) => {
+        if (full && this.viewingCompany?.id === full.id) {
+          this.viewingCompany = full;
+        }
+      });
   }
 
-  closeViewModal(): void {
+  closeViewDrawer(): void {
     this.viewingCompany = null;
   }
 
-  closeModal(): void {
-    this.showModal = false;
+  closeFormDrawer(): void {
+    this.showFormDrawer = false;
   }
 
   private setAdminValidators(required: boolean): void {
     const adminName = this.form.get('admin_name');
     const adminEmail = this.form.get('admin_email');
     const adminPassword = this.form.get('admin_password');
+    const adminPhone = this.form.get('admin_phone');
     if (required) {
-      adminName?.setValidators([Validators.required]);
-      adminEmail?.setValidators([Validators.required, Validators.email]);
-      adminPassword?.setValidators([Validators.required, Validators.minLength(6)]);
+      adminName?.setValidators([Validators.required, noWhitespaceValidator(), Validators.minLength(2), Validators.maxLength(150)]);
+      adminEmail?.setValidators([Validators.required, strictEmailValidator(), Validators.maxLength(150)]);
+      adminPassword?.setValidators([Validators.required, Validators.minLength(6), Validators.maxLength(64)]);
+      adminPhone?.setValidators([phoneNumberValidator()]);
     } else {
       adminName?.clearValidators();
       adminEmail?.clearValidators();
       adminPassword?.clearValidators();
+      adminPhone?.clearValidators();
     }
     adminName?.updateValueAndValidity();
     adminEmail?.updateValueAndValidity();
     adminPassword?.updateValueAndValidity();
+    adminPhone?.updateValueAndValidity();
   }
 
   save(): void {
@@ -205,22 +213,22 @@ export class CompanyListComponent implements OnInit, OnDestroy {
 
     const req$: Observable<unknown> = this.editingCompany
       ? this.api.updateCompany(this.editingCompany.id, {
-          name: v.name,
-          code: v.code,
-          email: v.email,
-          phone: v.phone,
-          address: v.address,
+          name: v.name.trim(),
+          code: v.code?.trim() || undefined,
+          email: v.email?.trim() || '',
+          phone: v.phone?.trim() || '',
+          address: v.address?.trim() || '',
         })
       : this.api.createCompany({
-          name: v.name,
-          code: v.code,
-          email: v.email,
-          phone: v.phone,
-          address: v.address,
-          admin_name: v.admin_name,
-          admin_email: v.admin_email,
+          name: v.name.trim(),
+          code: v.code?.trim() || '',
+          email: v.email?.trim() || '',
+          phone: v.phone?.trim() || '',
+          address: v.address?.trim() || '',
+          admin_name: v.admin_name.trim(),
+          admin_email: v.admin_email.trim(),
           admin_password: v.admin_password,
-          admin_phone: v.admin_phone,
+          admin_phone: v.admin_phone?.trim() || '',
         });
 
     req$.pipe(finalize(() => (this.saving = false))).subscribe({
@@ -228,9 +236,9 @@ export class CompanyListComponent implements OnInit, OnDestroy {
         this.toast.success(
           this.editingCompany
             ? 'Company updated successfully.'
-            : 'Company and initial Company Admin provisioned atomically!'
+            : 'Company and initial Company Admin created!'
         );
-        this.showModal = false;
+        this.showFormDrawer = false;
         this.refresh$.next();
       },
       error: (err) => {
@@ -247,7 +255,7 @@ export class CompanyListComponent implements OnInit, OnDestroy {
         title: nextState ? 'Activate Company?' : 'Deactivate Company?',
         message: nextState
           ? `Activate "${company.name}" so its users can access the platform?`
-          : `Deactivate "${company.name}"? Active users under this company will be blocked from logging in.`,
+          : `Deactivate "${company.name}"? Active users under this company will be blocked from signing in.`,
         confirmText: nextState ? 'Activate' : 'Deactivate',
         variant: nextState ? 'success' : 'danger',
         icon: nextState ? 'bi-check-circle-fill' : 'bi-slash-circle-fill',
@@ -262,6 +270,35 @@ export class CompanyListComponent implements OnInit, OnDestroy {
           error: (err) => this.toast.error(extractApiError(err, 'Failed to update status.')),
         });
       });
+  }
+
+  onFilterChange(): void {
+    this.page = 1;
+    this.refresh$.next();
+  }
+
+  resetFilters(): void {
+    this.statusFilter = '';
+    this.page = 1;
+    this.refresh$.next();
+  }
+
+  onSortChange(ev: TableSortEvent): void {
+    this.sortBy = ev.sortBy;
+    this.sortDir = ev.sortDir;
+    this.page = 1;
+    this.refresh$.next();
+  }
+
+  onPageChange(nextPage: number): void {
+    this.page = nextPage;
+    this.refresh$.next();
+  }
+
+  onPerPageChange(nextSize: number): void {
+    this.perPage = nextSize;
+    this.page = 1;
+    this.refresh$.next();
   }
 
   ngOnDestroy(): void {

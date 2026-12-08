@@ -17,7 +17,14 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../core/interceptors/auth.interceptor';
-import { minArrayLengthValidator } from '../../../core/validators/custom-validators';
+import {
+  minArrayLengthValidator,
+  noWhitespaceValidator,
+} from '../../../core/validators/custom-validators';
+import {
+  CommonTableColumn,
+  TableSortEvent,
+} from '../../../shared/components/common-table/common-table.component';
 
 @Component({
   selector: 'app-role-list',
@@ -39,9 +46,19 @@ export class RoleListComponent implements OnInit, OnDestroy {
   sortBy = 'is_system';
   sortDir: 'asc' | 'desc' = 'desc';
 
-  showModal = false;
+  showFormDrawer = false;
   editingRole: Role | null = null;
+  viewingRole: Role | null = null;
   form: FormGroup;
+
+  columns: CommonTableColumn[] = [
+    { key: 'name', label: 'Role', sortable: true },
+    { key: 'type', label: 'Type', sortable: true, sortKey: 'is_system' },
+    { key: 'permissions', label: 'Permissions' },
+    { key: 'user_count', label: 'Users', align: 'center' },
+    { key: 'status', label: 'Status', sortable: true },
+    { key: 'actions', label: 'Actions', align: 'right' },
+  ];
 
   private readonly refresh$ = new Subject<void>();
   private readonly destroy$ = new Subject<void>();
@@ -54,7 +71,7 @@ export class RoleListComponent implements OnInit, OnDestroy {
     private toast: ToastService
   ) {
     this.form = this.fb.group({
-      name: ['', [Validators.required, Validators.maxLength(100)]],
+      name: ['', [Validators.required, noWhitespaceValidator(), Validators.minLength(2), Validators.maxLength(100)]],
       description: ['', [Validators.maxLength(300)]],
       permissions: this.fb.array([], [minArrayLengthValidator(1)]),
     });
@@ -68,14 +85,15 @@ export class RoleListComponent implements OnInit, OnDestroy {
     return this.permissionsArray.value as string[];
   }
 
+  get activeFilterCount(): number {
+    return this.statusFilter ? 1 : 0;
+  }
+
   ngOnInit(): void {
-    this.api
-      .getPermissionCatalogue()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((mods) => (this.permissionModules = mods));
+    this.loadPermissionCatalogue();
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(350), distinctUntilChanged(), takeUntil(this.destroy$))
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
       .subscribe(() => {
         this.page = 1;
         this.refresh$.next();
@@ -115,31 +133,94 @@ export class RoleListComponent implements OnInit, OnDestroy {
     this.refresh$.next();
   }
 
-  setPermissionsFormArray(codes: string[]): void {
+  private loadPermissionCatalogue(): void {
+    this.api
+      .getPermissionCatalogue()
+      .pipe(
+        catchError(() => of([])),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((mods) => (this.permissionModules = mods));
+  }
+
+  setPermissionsFormArray(codes: string[], markTouched = true): void {
     this.permissionsArray.clear();
     codes.forEach((code) => this.permissionsArray.push(new FormControl(code)));
-    this.permissionsArray.markAsTouched();
+    if (markTouched) {
+      this.permissionsArray.markAsTouched();
+      this.permissionsArray.markAsDirty();
+    }
     this.permissionsArray.updateValueAndValidity();
   }
 
-  openCreateModal(): void {
+  openCreateDrawer(): void {
+    if (this.permissionModules.length === 0) {
+      this.loadPermissionCatalogue();
+    }
+    this.viewingRole = null;
     this.editingRole = null;
     this.formError = '';
     this.form.reset({ name: '', description: '' });
-    this.setPermissionsFormArray([]);
-    this.showModal = true;
+    this.setPermissionsFormArray([], false);
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
+    this.showFormDrawer = true;
   }
 
-  openEditModal(role: Role): void {
+  openEditDrawer(role: Role): void {
+    if (role.is_system) {
+      this.openViewDrawer(role);
+      return;
+    }
+    if (this.permissionModules.length === 0) {
+      this.loadPermissionCatalogue();
+    }
+    this.viewingRole = null;
     this.editingRole = role;
     this.formError = '';
-    this.form.patchValue({ name: role.name, description: role.description || '' });
-    this.setPermissionsFormArray(role.permissions || []);
-    this.showModal = true;
+    this.form.reset({ name: role.name, description: role.description || '' });
+    this.setPermissionsFormArray(role.permissions || [], false);
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
+    this.showFormDrawer = true;
   }
 
-  closeModal(): void {
-    this.showModal = false;
+  openViewDrawer(role: Role): void {
+    if (this.permissionModules.length === 0) {
+      this.loadPermissionCatalogue();
+    }
+    this.showFormDrawer = false;
+    this.viewingRole = role;
+  }
+
+  closeViewDrawer(): void {
+    this.viewingRole = null;
+  }
+
+  closeFormDrawer(): void {
+    this.showFormDrawer = false;
+  }
+
+  getGroupedPermissions(role: Role): { label: string; items: { code: string; label: string }[] }[] {
+    const granted = new Set(role.permissions || []);
+    const groups = this.permissionModules
+      .map((mod) => ({
+        label: mod.label,
+        items: mod.permissions
+          .filter((p) => granted.has(p.code))
+          .map((p) => ({ code: p.code, label: p.label })),
+      }))
+      .filter((g) => g.items.length > 0);
+
+    if (groups.length === 0 && role.permissions.length > 0) {
+      return [
+        {
+          label: 'Granted Permissions',
+          items: role.permissions.map((code) => ({ code, label: code })),
+        },
+      ];
+    }
+    return groups;
   }
 
   save(): void {
@@ -148,14 +229,15 @@ export class RoleListComponent implements OnInit, OnDestroy {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.permissionsArray.markAsTouched();
       return;
     }
 
     this.saving = true;
     this.formError = '';
     const payload = {
-      name: this.form.value.name,
-      description: this.form.value.description,
+      name: this.form.value.name.trim(),
+      description: this.form.value.description?.trim() || '',
       permissions: this.selectedPermissions,
     };
 
@@ -166,7 +248,7 @@ export class RoleListComponent implements OnInit, OnDestroy {
     req$.pipe(finalize(() => (this.saving = false))).subscribe({
       next: () => {
         this.toast.success(this.editingRole ? 'Custom role updated.' : 'Custom role created.');
-        this.showModal = false;
+        this.showFormDrawer = false;
         this.refresh$.next();
       },
       error: (err) => {
@@ -177,16 +259,14 @@ export class RoleListComponent implements OnInit, OnDestroy {
 
   toggleStatus(role: Role, event?: Event): void {
     event?.preventDefault();
-    if (role.is_system) {
-      return;
-    }
+    if (role.is_system) return;
     const nextState = !role.is_active;
     this.confirm
       .open({
         title: nextState ? 'Activate Role?' : 'Deactivate Role?',
         message: nextState
           ? `Activate custom role "${role.name}"?`
-          : `Deactivate custom role "${role.name}"? Users with this role will lose access until reactivated.`,
+          : `Deactivate "${role.name}"? Users assigned this role will lose access until reactivated.`,
         confirmText: nextState ? 'Activate' : 'Deactivate',
         variant: nextState ? 'success' : 'danger',
         icon: nextState ? 'bi-check-circle-fill' : 'bi-slash-circle-fill',
@@ -203,7 +283,20 @@ export class RoleListComponent implements OnInit, OnDestroy {
       });
   }
 
-  onStatusFilterChange(): void {
+  onFilterChange(): void {
+    this.page = 1;
+    this.refresh$.next();
+  }
+
+  resetFilters(): void {
+    this.statusFilter = '';
+    this.page = 1;
+    this.refresh$.next();
+  }
+
+  onSortChange(ev: TableSortEvent): void {
+    this.sortBy = ev.sortBy;
+    this.sortDir = ev.sortDir;
     this.page = 1;
     this.refresh$.next();
   }
@@ -217,22 +310,6 @@ export class RoleListComponent implements OnInit, OnDestroy {
     this.perPage = nextSize;
     this.page = 1;
     this.refresh$.next();
-  }
-
-  toggleSort(column: string): void {
-    if (this.sortBy === column) {
-      this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
-    } else {
-      this.sortBy = column;
-      this.sortDir = 'asc';
-    }
-    this.page = 1;
-    this.refresh$.next();
-  }
-
-  getSortIcon(column: string): string {
-    if (this.sortBy !== column) return 'bi-arrow-down-up text-muted opacity-50';
-    return this.sortDir === 'asc' ? 'bi-sort-up text-primary' : 'bi-sort-down text-primary';
   }
 
   ngOnDestroy(): void {

@@ -6,13 +6,14 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../core/interceptors/auth.interceptor';
+import { strictEmailValidator } from '../../../core/validators/custom-validators';
 
 interface DemoAccount {
   label: string;
   role: string;
   email: string;
   password: string;
-  badgeClass: string;
+  pillClass: string;
   icon: string;
 }
 
@@ -32,7 +33,7 @@ export class LoginComponent {
       role: 'Global Access',
       email: 'superadmin@odms.local',
       password: 'Admin@123',
-      badgeClass: 'text-bg-dark',
+      pillClass: 'odms-pill-dark',
       icon: 'bi-shield-check',
     },
     {
@@ -40,15 +41,15 @@ export class LoginComponent {
       role: 'Jeebly Express',
       email: 'admin@jeebly-demo.local',
       password: 'Admin@123',
-      badgeClass: 'text-bg-primary',
+      pillClass: 'odms-pill-primary',
       icon: 'bi-building-gear',
     },
     {
       label: 'Outlet Manager',
-      role: 'Dubai Marina Hub Only',
+      role: 'Dubai Marina Hub',
       email: 'manager@jeebly-demo.local',
       password: 'Manager@123',
-      badgeClass: 'text-bg-info',
+      pillClass: 'odms-pill-info',
       icon: 'bi-shop',
     },
     {
@@ -56,7 +57,7 @@ export class LoginComponent {
       role: 'FreshMart Retail',
       email: 'admin@freshmart-demo.local',
       password: 'Admin@123',
-      badgeClass: 'text-bg-success',
+      pillClass: 'odms-pill-success',
       icon: 'bi-diagram-3',
     },
   ];
@@ -68,14 +69,15 @@ export class LoginComponent {
     private toast: ToastService
   ) {
     this.form = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      email: ['', [Validators.required, strictEmailValidator(), Validators.maxLength(150)]],
+      password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(64)]],
     });
   }
 
   fillDemo(account: DemoAccount): void {
     this.errorMessage = '';
     this.form.patchValue({ email: account.email, password: account.password });
+    this.form.markAsDirty();
   }
 
   submit(): void {
@@ -85,7 +87,8 @@ export class LoginComponent {
     }
     this.loading = true;
     this.errorMessage = '';
-    const { email, password } = this.form.value;
+    const email = this.form.value.email.trim();
+    const password = this.form.value.password;
 
     this.authService
       .login(email, password)

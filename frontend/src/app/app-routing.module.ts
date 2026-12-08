@@ -26,35 +26,60 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       {
         path: 'dashboard',
-        loadChildren: () => import('./features/dashboard/dashboard.module').then((m) => m.DashboardModule),
+        data: { breadcrumb: 'Dashboard', icon: 'bi-grid-1x2-fill' },
+        loadChildren: () =>
+          import('./features/dashboard/dashboard.module').then((m) => m.DashboardModule),
       },
       {
         path: 'companies',
         canActivate: [SuperAdminGuard],
-        loadChildren: () => import('./features/companies/companies.module').then((m) => m.CompaniesModule),
+        data: { breadcrumb: 'Companies', icon: 'bi-buildings-fill' },
+        loadChildren: () =>
+          import('./features/companies/companies.module').then((m) => m.CompaniesModule),
       },
       {
         path: 'roles',
         canActivate: [PermissionGuard],
-        data: { permissions: ['role.view'], companyUserOnly: true },
+        data: {
+          breadcrumb: 'Roles & Permissions',
+          icon: 'bi-shield-lock-fill',
+          permissions: ['role.view'],
+          companyUserOnly: true,
+        },
         loadChildren: () => import('./features/roles/roles.module').then((m) => m.RolesModule),
       },
       {
         path: 'users',
         canActivate: [PermissionGuard],
-        data: { permissions: ['user.view'], companyUserOnly: true },
+        data: {
+          breadcrumb: 'Users',
+          icon: 'bi-people-fill',
+          permissions: ['user.view'],
+          companyUserOnly: true,
+        },
         loadChildren: () => import('./features/users/users.module').then((m) => m.UsersModule),
       },
       {
         path: 'outlets',
         canActivate: [PermissionGuard],
-        data: { permissions: ['outlet.view'], companyUserOnly: true },
-        loadChildren: () => import('./features/outlets/outlets.module').then((m) => m.OutletsModule),
+        data: {
+          breadcrumb: 'Outlets',
+          icon: 'bi-shop-window',
+          permissions: ['outlet.view'],
+          companyUserOnly: true,
+        },
+        loadChildren: () =>
+          import('./features/outlets/outlets.module').then((m) => m.OutletsModule),
       },
       {
         path: 'riders',
         canActivate: [PermissionGuard],
-        data: { permissions: ['rider.view'], companyUserOnly: true },
+        data: {
+          breadcrumb: 'Riders',
+          icon: 'bi-bicycle',
+          permissions: ['rider.view'],
+          companyUserOnly: true,
+        },
         loadChildren: () => import('./features/riders/riders.module').then((m) => m.RidersModule),
       },
     ],

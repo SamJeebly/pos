@@ -1,8 +1,12 @@
 import { FormControl, FormGroup } from '@angular/forms';
 import {
+  codeValidator,
   minArrayLengthValidator,
+  noWhitespaceValidator,
   notSelfManagerValidator,
+  phoneNumberValidator,
   riderOutletConditionalValidator,
+  strictEmailValidator,
 } from './custom-validators';
 
 describe('Custom Validators', () => {
@@ -38,5 +42,43 @@ describe('Custom Validators', () => {
 
     ctrl.setValue(2);
     expect(ctrl.valid).toBeTrue();
+  });
+
+  it('enforces strict email format', () => {
+    const ctrl = new FormControl('', [strictEmailValidator()]);
+    expect(ctrl.valid).toBeTrue();
+
+    ctrl.setValue('not-an-email');
+    expect(ctrl.invalid).toBeTrue();
+
+    ctrl.setValue('user@nodomain');
+    expect(ctrl.invalid).toBeTrue();
+
+    ctrl.setValue('user@company.com');
+    expect(ctrl.valid).toBeTrue();
+  });
+
+  it('rejects emails/letters and invalid digit counts in phone numbers', () => {
+    const ctrl = new FormControl('', [phoneNumberValidator()]);
+    expect(ctrl.valid).toBeTrue();
+
+    ctrl.setValue('admin@test.com');
+    expect(ctrl.invalid).toBeTrue();
+
+    ctrl.setValue('12345');
+    expect(ctrl.invalid).toBeTrue();
+
+    ctrl.setValue('+971 50 123 4567');
+    expect(ctrl.valid).toBeTrue();
+  });
+
+  it('rejects whitespace-only strings and validates codes', () => {
+    const textCtrl = new FormControl('   ', [noWhitespaceValidator()]);
+    expect(textCtrl.invalid).toBeTrue();
+
+    const codeCtrl = new FormControl('bad code!', [codeValidator()]);
+    expect(codeCtrl.invalid).toBeTrue();
+    codeCtrl.setValue('DXB_01');
+    expect(codeCtrl.valid).toBeTrue();
   });
 });

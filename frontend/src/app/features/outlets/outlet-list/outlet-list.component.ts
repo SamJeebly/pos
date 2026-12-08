@@ -18,6 +18,15 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../core/interceptors/auth.interceptor';
+import {
+  codeValidator,
+  noWhitespaceValidator,
+  phoneNumberValidator,
+} from '../../../core/validators/custom-validators';
+import {
+  CommonTableColumn,
+  TableSortEvent,
+} from '../../../shared/components/common-table/common-table.component';
 
 @Component({
   selector: 'app-outlet-list',
@@ -41,15 +50,25 @@ export class OutletListComponent implements OnInit, OnDestroy {
   sortBy = 'created_at';
   sortDir: 'asc' | 'desc' = 'desc';
 
-  showModal = false;
+  showFormDrawer = false;
   editingOutlet: Outlet | null = null;
   viewingOutlet: Outlet | null = null;
   form: FormGroup;
 
-  showManagersModal = false;
+  showManagersDrawer = false;
   selectedOutletForManagers: Outlet | null = null;
   selectedManagerIds: number[] = [];
   savingManagers = false;
+
+  columns: CommonTableColumn[] = [
+    { key: 'name', label: 'Outlet', sortable: true },
+    { key: 'code', label: 'Code', sortable: true },
+    { key: 'city', label: 'City & Phone', sortable: true },
+    { key: 'managers', label: 'Managers' },
+    { key: 'rider_count', label: 'Riders', align: 'center' },
+    { key: 'status', label: 'Status', sortable: true },
+    { key: 'actions', label: 'Actions', align: 'right' },
+  ];
 
   private readonly refresh$ = new Subject<void>();
   private readonly destroy$ = new Subject<void>();
@@ -63,12 +82,16 @@ export class OutletListComponent implements OnInit, OnDestroy {
     private toast: ToastService
   ) {
     this.form = this.fb.group({
-      name: ['', [Validators.required, Validators.maxLength(150)]],
-      code: ['', [Validators.maxLength(50)]],
-      city: [''],
-      phone: [''],
-      address: [''],
+      name: ['', [Validators.required, noWhitespaceValidator(), Validators.minLength(2), Validators.maxLength(150)]],
+      code: ['', [codeValidator(2, 30)]],
+      city: ['', [noWhitespaceValidator(), Validators.minLength(2), Validators.maxLength(100)]],
+      phone: ['', [phoneNumberValidator()]],
+      address: ['', [Validators.maxLength(300)]],
     });
+  }
+
+  get activeFilterCount(): number {
+    return this.statusFilter ? 1 : 0;
   }
 
   ngOnInit(): void {
@@ -79,14 +102,12 @@ export class OutletListComponent implements OnInit, OnDestroy {
         .getUsers({ per_page: 100, status: 'active' })
         .pipe(catchError(() => of(null)), takeUntil(this.destroy$))
         .subscribe((res) => {
-          if (res) {
-            this.companyUsers = res.items;
-          }
+          if (res) this.companyUsers = res.items;
         });
     }
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(350), distinctUntilChanged(), takeUntil(this.destroy$))
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
       .subscribe(() => {
         this.page = 1;
         this.refresh$.next();
@@ -126,14 +147,18 @@ export class OutletListComponent implements OnInit, OnDestroy {
     this.refresh$.next();
   }
 
-  openCreateModal(): void {
+  openCreateDrawer(): void {
+    this.viewingOutlet = null;
+    this.showManagersDrawer = false;
     this.editingOutlet = null;
     this.formError = '';
     this.form.reset({ name: '', code: '', city: '', phone: '', address: '' });
-    this.showModal = true;
+    this.showFormDrawer = true;
   }
 
-  openEditModal(outlet: Outlet): void {
+  openEditDrawer(outlet: Outlet): void {
+    this.viewingOutlet = null;
+    this.showManagersDrawer = false;
     this.editingOutlet = outlet;
     this.formError = '';
     this.form.reset({
@@ -143,19 +168,21 @@ export class OutletListComponent implements OnInit, OnDestroy {
       phone: outlet.phone || '',
       address: outlet.address || '',
     });
-    this.showModal = true;
+    this.showFormDrawer = true;
   }
 
-  openViewModal(outlet: Outlet): void {
+  openViewDrawer(outlet: Outlet): void {
+    this.showFormDrawer = false;
+    this.showManagersDrawer = false;
     this.viewingOutlet = outlet;
   }
 
-  closeViewModal(): void {
+  closeViewDrawer(): void {
     this.viewingOutlet = null;
   }
 
-  closeModal(): void {
-    this.showModal = false;
+  closeFormDrawer(): void {
+    this.showFormDrawer = false;
   }
 
   save(): void {
@@ -166,14 +193,23 @@ export class OutletListComponent implements OnInit, OnDestroy {
 
     this.saving = true;
     this.formError = '';
+    const v = this.form.value;
+    const payload = {
+      name: v.name.trim(),
+      code: v.code?.trim() || '',
+      city: v.city?.trim() || '',
+      phone: v.phone?.trim() || '',
+      address: v.address?.trim() || '',
+    };
+
     const req$ = this.editingOutlet
-      ? this.api.updateOutlet(this.editingOutlet.id, this.form.value)
-      : this.api.createOutlet(this.form.value);
+      ? this.api.updateOutlet(this.editingOutlet.id, payload)
+      : this.api.createOutlet(payload);
 
     req$.pipe(finalize(() => (this.saving = false))).subscribe({
       next: () => {
         this.toast.success(this.editingOutlet ? 'Outlet updated.' : 'Outlet created.');
-        this.showModal = false;
+        this.showFormDrawer = false;
         this.refresh$.next();
       },
       error: (err) => {
@@ -207,10 +243,12 @@ export class OutletListComponent implements OnInit, OnDestroy {
       });
   }
 
-  openManagersModal(outlet: Outlet): void {
+  openManagersDrawer(outlet: Outlet): void {
+    this.showFormDrawer = false;
+    this.viewingOutlet = null;
     this.selectedOutletForManagers = outlet;
     this.selectedManagerIds = [...(outlet.manager_ids || [])];
-    this.showManagersModal = true;
+    this.showManagersDrawer = true;
   }
 
   isManagerSelected(userId: number): boolean {
@@ -218,32 +256,41 @@ export class OutletListComponent implements OnInit, OnDestroy {
   }
 
   toggleManagerSelection(userId: number): void {
-    if (this.isManagerSelected(userId)) {
-      this.selectedManagerIds = this.selectedManagerIds.filter((id) => id !== userId);
-    } else {
-      this.selectedManagerIds = [...this.selectedManagerIds, userId];
-    }
+    this.selectedManagerIds = this.isManagerSelected(userId)
+      ? this.selectedManagerIds.filter((id) => id !== userId)
+      : [...this.selectedManagerIds, userId];
   }
 
   saveManagers(): void {
-    if (!this.selectedOutletForManagers) {
-      return;
-    }
+    if (!this.selectedOutletForManagers) return;
     this.savingManagers = true;
     this.api
       .assignOutletManagers(this.selectedOutletForManagers.id, this.selectedManagerIds)
       .pipe(finalize(() => (this.savingManagers = false)))
       .subscribe({
         next: () => {
-          this.toast.success('Outlet manager assignments updated.');
-          this.showManagersModal = false;
+          this.toast.success('Outlet managers updated.');
+          this.showManagersDrawer = false;
           this.refresh$.next();
         },
         error: (err) => this.toast.error(extractApiError(err, 'Failed to update outlet managers.')),
       });
   }
 
-  onStatusFilterChange(): void {
+  onFilterChange(): void {
+    this.page = 1;
+    this.refresh$.next();
+  }
+
+  resetFilters(): void {
+    this.statusFilter = '';
+    this.page = 1;
+    this.refresh$.next();
+  }
+
+  onSortChange(ev: TableSortEvent): void {
+    this.sortBy = ev.sortBy;
+    this.sortDir = ev.sortDir;
     this.page = 1;
     this.refresh$.next();
   }
@@ -257,22 +304,6 @@ export class OutletListComponent implements OnInit, OnDestroy {
     this.perPage = nextSize;
     this.page = 1;
     this.refresh$.next();
-  }
-
-  toggleSort(column: string): void {
-    if (this.sortBy === column) {
-      this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
-    } else {
-      this.sortBy = column;
-      this.sortDir = 'asc';
-    }
-    this.page = 1;
-    this.refresh$.next();
-  }
-
-  getSortIcon(column: string): string {
-    if (this.sortBy !== column) return 'bi-arrow-down-up text-muted opacity-50';
-    return this.sortDir === 'asc' ? 'bi-sort-up text-primary' : 'bi-sort-down text-primary';
   }
 
   ngOnDestroy(): void {

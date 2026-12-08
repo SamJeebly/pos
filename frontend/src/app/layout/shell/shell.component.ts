@@ -1,6 +1,7 @@
-import { Component, HostListener, OnInit } from '@angular/core';
-import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
-import { Observable, finalize } from 'rxjs';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { Observable, Subject, filter, finalize, takeUntil } from 'rxjs';
 
 import { AuthUser } from '../../core/models/odms.models';
 import { AuthService } from '../../core/services/auth.service';
@@ -9,6 +10,12 @@ import { PermissionService } from '../../core/services/permission.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
 import { extractApiError } from '../../core/interceptors/auth.interceptor';
+import {
+  differentFieldsValidator,
+  matchFieldsValidator,
+  noWhitespaceValidator,
+  phoneNumberValidator,
+} from '../../core/validators/custom-validators';
 
 interface NavItem {
   label: string;
@@ -17,27 +24,21 @@ interface NavItem {
   visible: () => boolean;
 }
 
-function newPasswordMatchValidator(group: AbstractControl): ValidationErrors | null {
-  const next = group.get('new_password')?.value;
-  const confirm = group.get('confirm_password')?.value;
-  if (next && confirm && next !== confirm) {
-    return { passwordMismatch: true };
-  }
-  return null;
-}
-
 @Component({
   selector: 'app-shell',
   templateUrl: './shell.component.html',
 })
-export class ShellComponent implements OnInit {
+export class ShellComponent implements OnInit, OnDestroy {
   sidebarCollapsed = false;
   mobileDrawerOpen = false;
   profileMenuOpen = false;
   themeMenuOpen = false;
 
-  showProfileModal = false;
-  showPasswordModal = false;
+  currentBreadcrumb = 'Dashboard';
+  isDashboardRoute = true;
+
+  showProfileDrawer = false;
+  showPasswordDrawer = false;
 
   profileForm: FormGroup;
   passwordForm: FormGroup;
@@ -51,6 +52,7 @@ export class ShellComponent implements OnInit {
   showConfPwd = false;
 
   user$: Observable<AuthUser | null> = this.authService.currentUser$;
+  private readonly destroy$ = new Subject<void>();
 
   navItems: NavItem[] = [
     {
@@ -97,24 +99,48 @@ export class ShellComponent implements OnInit {
     public themeService: ThemeService,
     private confirmService: ConfirmService,
     private toast: ToastService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private router: Router,
+    private route: ActivatedRoute
   ) {
     this.profileForm = this.fb.group({
-      name: ['', [Validators.required, Validators.maxLength(150)]],
-      phone: [''],
+      name: ['', [Validators.required, noWhitespaceValidator(), Validators.minLength(2), Validators.maxLength(150)]],
+      phone: ['', [phoneNumberValidator()]],
     });
     this.passwordForm = this.fb.group(
       {
-        current_password: ['', [Validators.required]],
-        new_password: ['', [Validators.required, Validators.minLength(6)]],
-        confirm_password: ['', [Validators.required]],
+        current_password: ['', [Validators.required, Validators.maxLength(64)]],
+        new_password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(64)]],
+        confirm_password: ['', [Validators.required, Validators.maxLength(64)]],
       },
-      { validators: [newPasswordMatchValidator] }
+      {
+        validators: [
+          matchFieldsValidator('new_password', 'confirm_password'),
+          differentFieldsValidator('current_password', 'new_password'),
+        ],
+      }
     );
   }
 
   ngOnInit(): void {
     this.authService.fetchCurrentUser().subscribe();
+    this.syncBreadcrumb();
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => this.syncBreadcrumb());
+  }
+
+  private syncBreadcrumb(): void {
+    let active = this.route.firstChild;
+    while (active?.firstChild) {
+      active = active.firstChild;
+    }
+    const label = active?.snapshot.data?.['breadcrumb'] || this.route.firstChild?.snapshot.data?.['breadcrumb'];
+    this.currentBreadcrumb = label || 'Dashboard';
+    this.isDashboardRoute = this.router.url.startsWith('/dashboard');
   }
 
   @HostListener('document:click')
@@ -151,7 +177,7 @@ export class ShellComponent implements OnInit {
     this.mobileDrawerOpen = false;
   }
 
-  openProfileModal(): void {
+  openProfileDrawer(): void {
     this.profileMenuOpen = false;
     this.profileError = '';
     const u = this.authService.currentUser;
@@ -159,7 +185,7 @@ export class ShellComponent implements OnInit {
       name: u?.name || '',
       phone: u?.phone || '',
     });
-    this.showProfileModal = true;
+    this.showProfileDrawer = true;
   }
 
   saveProfile(): void {
@@ -170,12 +196,15 @@ export class ShellComponent implements OnInit {
     this.savingProfile = true;
     this.profileError = '';
     this.authService
-      .updateProfile(this.profileForm.value)
+      .updateProfile({
+        name: this.profileForm.value.name.trim(),
+        phone: this.profileForm.value.phone?.trim() || '',
+      })
       .pipe(finalize(() => (this.savingProfile = false)))
       .subscribe({
         next: () => {
-          this.toast.success('Profile details updated.');
-          this.showProfileModal = false;
+          this.toast.success('Profile updated.');
+          this.showProfileDrawer = false;
         },
         error: (err) => {
           this.profileError = extractApiError(err, 'Failed to update profile.');
@@ -188,7 +217,7 @@ export class ShellComponent implements OnInit {
     const file = input.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      this.profileError = 'Please select a valid image file (PNG, JPG, WEBP, GIF).';
+      this.profileError = 'Select a valid image file (PNG, JPG, WEBP, GIF).';
       return;
     }
     if (file.size > 4 * 1024 * 1024) {
@@ -202,23 +231,23 @@ export class ShellComponent implements OnInit {
       .pipe(finalize(() => (this.uploadingAvatar = false)))
       .subscribe({
         next: () => {
-          this.toast.success('Profile photo updated!');
+          this.toast.success('Profile photo updated.');
           input.value = '';
         },
         error: (err) => {
-          this.profileError = extractApiError(err, 'Failed to upload profile photo.');
+          this.profileError = extractApiError(err, 'Failed to upload photo.');
         },
       });
   }
 
-  openPasswordModal(): void {
+  openPasswordDrawer(): void {
     this.profileMenuOpen = false;
     this.passwordError = '';
     this.passwordForm.reset();
     this.showCurPwd = false;
     this.showNewPwd = false;
     this.showConfPwd = false;
-    this.showPasswordModal = true;
+    this.showPasswordDrawer = true;
   }
 
   savePassword(): void {
@@ -234,8 +263,8 @@ export class ShellComponent implements OnInit {
       .pipe(finalize(() => (this.savingPassword = false)))
       .subscribe({
         next: () => {
-          this.toast.success('Password changed successfully!');
-          this.showPasswordModal = false;
+          this.toast.success('Password updated successfully.');
+          this.showPasswordDrawer = false;
         },
         error: (err) => {
           this.passwordError = extractApiError(err, 'Failed to change password.');
@@ -248,10 +277,10 @@ export class ShellComponent implements OnInit {
     this.mobileDrawerOpen = false;
     this.confirmService
       .open({
-        title: 'Sign Out Confirmation',
+        title: 'Sign Out?',
         message: 'Are you sure you want to log out of your ODMS workspace?',
-        confirmText: 'Yes, Logout',
-        cancelText: 'Stay Signed In',
+        confirmText: 'Logout',
+        cancelText: 'Cancel',
         variant: 'danger',
         icon: 'bi-box-arrow-right',
       })
@@ -260,5 +289,10 @@ export class ShellComponent implements OnInit {
           this.authService.logout();
         }
       });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }
