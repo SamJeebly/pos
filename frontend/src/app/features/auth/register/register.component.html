@@ -1,0 +1,252 @@
+<div class="min-vh-100 d-flex flex-column bg-white">
+  <div class="row g-0 flex-grow-1 min-vh-100">
+    <!-- Left 50%: Brand Logo + Standard Framed Hero Visual -->
+    <div
+      class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-4 p-xl-5 text-white position-relative overflow-hidden"
+      style="background: linear-gradient(155deg, #163758 0%, #0f2740 68%, #4d132b 100%);"
+    >
+      <!-- Top Brand Logo -->
+      <div class="d-flex align-items-center justify-content-between">
+        <a routerLink="/login" class="d-flex align-items-center gap-3 text-white text-decoration-none">
+          <img src="assets/logo.svg" alt="ODMS POS Logo" width="44" height="44" class="rounded-3 shadow" />
+          <div class="lh-sm">
+            <div class="fw-bold fs-5 tracking-tight">ODMS POS</div>
+            <div class="text-white-50" style="font-size: 0.75rem;">Order Delivery Management Suite</div>
+          </div>
+        </a>
+        <span class="badge rounded-pill bg-white bg-opacity-10 border border-white border-opacity-25 px-3 py-2 fw-normal">
+          <i class="bi bi-rocket-takeoff text-info me-1"></i>Instant Provisioning
+        </span>
+      </div>
+
+      <!-- Middle Framed Hero Image (Clean Top & Bottom Cut/Framing) -->
+      <div class="my-4">
+        <div class="rounded-4 overflow-hidden shadow-lg border border-white border-opacity-10 bg-dark" style="max-height: 360px;">
+          <img
+            src="assets/auth-hero.jpg"
+            alt="ODMS Company Onboarding"
+            class="w-100 h-100 object-fit-cover d-block"
+            style="max-height: 360px; object-position: center;"
+          />
+        </div>
+        <div class="mt-4">
+          <h3 class="fw-bold mb-2">Launch Your Delivery Workspace in Seconds</h3>
+          <p class="text-white-50 small mb-3">
+            Register your company and automatically receive an isolated Company Admin workspace with custom roles, outlets, and rider management.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge rounded-pill bg-white bg-opacity-10 text-white fw-normal px-3 py-2">
+              <i class="bi bi-check2-circle text-info me-1"></i>Atomic Admin Setup
+            </span>
+            <span class="badge rounded-pill bg-white bg-opacity-10 text-white fw-normal px-3 py-2">
+              <i class="bi bi-shop text-info me-1"></i>Unlimited Outlets
+            </span>
+            <span class="badge rounded-pill bg-white bg-opacity-10 text-white fw-normal px-3 py-2">
+              <i class="bi bi-lock text-info me-1"></i>Strict Tenant Security
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Strip -->
+      <div class="d-flex align-items-center justify-content-between small text-white-50 pt-3 border-top border-white border-opacity-10">
+        <span><i class="bi bi-cpu me-1"></i>Angular 16 &middot; Bootstrap 5 &middot; Python Flask</span>
+        <span>v2.0 MVP</span>
+      </div>
+    </div>
+
+    <!-- Right 50%: Clean Registration Form -->
+    <div class="col-lg-6 d-flex align-items-center justify-content-center p-4 p-md-5 bg-light">
+      <div class="w-100 bg-white p-4 p-md-5 rounded-4 shadow-sm border" style="max-width: 520px;">
+        <!-- Mobile Logo -->
+        <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+          <img src="assets/logo.svg" alt="ODMS POS Logo" width="38" height="38" class="rounded-3" />
+          <div class="lh-sm">
+            <div class="fw-bold fs-5">ODMS POS</div>
+            <div class="text-muted" style="font-size: 0.72rem;">Order Delivery Management</div>
+          </div>
+        </div>
+
+        <!-- Auth Mode Switcher -->
+        <ul class="nav nav-pills nav-fill bg-light p-1 rounded-3 mb-4 border">
+          <li class="nav-item">
+            <a class="nav-link text-secondary fw-semibold small py-2" routerLink="/login">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active fw-semibold small py-2" routerLink="/register">
+              <i class="bi bi-person-plus me-1"></i>Register Company
+            </a>
+          </li>
+        </ul>
+
+        <div class="mb-3">
+          <h4 class="fw-bold mb-1">Create your workspace</h4>
+          <p class="text-muted small mb-0">Set up your company and initial Company Admin account.</p>
+        </div>
+
+        <div *ngIf="errorMessage" class="alert alert-danger d-flex align-items-center gap-2 py-2 small" role="alert">
+          <i class="bi bi-exclamation-octagon-fill flex-shrink-0"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label for="regCompany" class="form-label small fw-semibold">Company Name *</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-building text-muted"></i></span>
+                <input
+                  id="regCompany"
+                  type="text"
+                  class="form-control"
+                  formControlName="company_name"
+                  placeholder="e.g. Swift Logistics LLC"
+                  [class.is-invalid]="form.get('company_name')?.touched && form.get('company_name')?.invalid"
+                />
+              </div>
+              <div class="invalid-feedback d-block" *ngIf="form.get('company_name')?.touched && form.get('company_name')?.invalid">
+                Company name is required.
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="regCode" class="form-label small fw-semibold">Code</label>
+              <input
+                id="regCode"
+                type="text"
+                class="form-control"
+                formControlName="company_code"
+                placeholder="Auto"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label for="regName" class="form-label small fw-semibold">Admin Full Name *</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-person text-muted"></i></span>
+                <input
+                  id="regName"
+                  type="text"
+                  class="form-control"
+                  formControlName="name"
+                  placeholder="e.g. Rohan Mehta"
+                  [class.is-invalid]="form.get('name')?.touched && form.get('name')?.invalid"
+                />
+              </div>
+              <div class="invalid-feedback d-block" *ngIf="form.get('name')?.touched && form.get('name')?.invalid">
+                Full name is required.
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="regPhone" class="form-label small fw-semibold">Phone</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-telephone text-muted"></i></span>
+                <input
+                  id="regPhone"
+                  type="text"
+                  class="form-control"
+                  formControlName="phone"
+                  placeholder="+971-50-000-0000"
+                />
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="regEmail" class="form-label small fw-semibold">Work Email *</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
+                <input
+                  id="regEmail"
+                  type="email"
+                  class="form-control"
+                  formControlName="email"
+                  placeholder="admin@yourcompany.com"
+                  [class.is-invalid]="form.get('email')?.touched && form.get('email')?.invalid"
+                />
+              </div>
+              <div class="invalid-feedback d-block" *ngIf="form.get('email')?.touched && form.get('email')?.invalid">
+                Please enter a valid work email address.
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="regPassword" class="form-label small fw-semibold">Password *</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-lock text-muted"></i></span>
+                <input
+                  id="regPassword"
+                  [type]="showPassword ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="password"
+                  placeholder="Min 6 chars"
+                  [class.is-invalid]="form.get('password')?.touched && form.get('password')?.invalid"
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="showPassword = !showPassword"
+                  aria-label="Toggle password"
+                >
+                  <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+                </button>
+              </div>
+              <div class="invalid-feedback d-block" *ngIf="form.get('password')?.touched && form.get('password')?.invalid">
+                Min 6 characters required.
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="regConfirm" class="form-label small fw-semibold">Confirm Password *</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-shield-lock text-muted"></i></span>
+                <input
+                  id="regConfirm"
+                  [type]="showConfirmPassword ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="confirm_password"
+                  placeholder="Re-enter password"
+                  [class.is-invalid]="
+                    form.get('confirm_password')?.touched &&
+                    (form.get('confirm_password')?.invalid || form.errors?.['passwordMismatch'])
+                  "
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="showConfirmPassword = !showConfirmPassword"
+                  aria-label="Toggle confirm password"
+                >
+                  <i class="bi" [ngClass]="showConfirmPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+                </button>
+              </div>
+              <div
+                class="invalid-feedback d-block"
+                *ngIf="form.get('confirm_password')?.touched && form.errors?.['passwordMismatch']"
+              >
+                Passwords do not match.
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-primary w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2 mt-4"
+            [disabled]="loading"
+          >
+            <span *ngIf="loading" class="spinner-border spinner-border-sm"></span>
+            <i *ngIf="!loading" class="bi bi-person-plus-fill fs-5"></i>
+            <span>{{ loading ? 'Creating Workspace...' : 'Create Company Workspace' }}</span>
+          </button>
+        </form>
+
+        <div class="text-center small text-muted mt-4">
+          Already have an account?
+          <a routerLink="/login" class="fw-semibold text-primary text-decoration-none">&larr; Back to Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

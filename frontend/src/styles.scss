@@ -1,0 +1,123 @@
+/* Bootstrap 5 & Icons — Jeebly Brand Theme (Red #DC1D47, Blue #163758, Montserrat + Poppins) */
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+:root {
+  --odms-primary: #dc1d47;
+  --odms-primary-rgb: 220, 29, 71;
+  --odms-primary-dark: #b81539;
+  --odms-blue: #163758;
+  --odms-blue-dark: #0f2740;
+  --bs-primary: var(--odms-primary);
+  --bs-primary-rgb: var(--odms-primary-rgb);
+  --bs-link-color: var(--odms-primary);
+  --bs-link-hover-color: var(--odms-primary-dark);
+  --bs-font-sans-serif: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --odms-heading-font: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --odms-header-height: 64px;
+  --odms-sidebar-width: 256px;
+  --odms-sidebar-collapsed: 72px;
+}
+
+body {
+  font-family: var(--bs-font-sans-serif);
+  background-color: #f6f8fb;
+  color: #163758;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6,
+header, .navbar, .modal-title, .card-header h6, .odms-heading {
+  font-family: var(--odms-heading-font);
+}
+
+.odms-topbar {
+  height: var(--odms-header-height);
+  z-index: 1030;
+}
+
+.odms-sidebar {
+  width: var(--odms-sidebar-width);
+  min-height: calc(100vh - var(--odms-header-height));
+  transition: width 0.2s ease;
+  background: linear-gradient(180deg, var(--odms-blue) 0%, var(--odms-blue-dark) 100%);
+}
+
+.odms-sidebar.collapsed {
+  width: var(--odms-sidebar-collapsed);
+}
+
+.odms-nav-link {
+  color: rgba(255, 255, 255, 0.8);
+  border-radius: 0.55rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.odms-nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.odms-nav-link.active {
+  background-color: var(--odms-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(var(--odms-primary-rgb), 0.4);
+}
+
+.odms-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 0.85rem;
+  object-fit: cover;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--odms-primary);
+  --bs-btn-border-color: var(--odms-primary);
+  --bs-btn-hover-bg: var(--odms-primary-dark);
+  --bs-btn-hover-border-color: var(--odms-primary-dark);
+  --bs-btn-active-bg: var(--odms-primary-dark);
+  --bs-btn-active-border-color: var(--odms-primary-dark);
+  --bs-btn-disabled-bg: var(--odms-primary);
+  --bs-btn-disabled-border-color: var(--odms-primary);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--odms-primary);
+  --bs-btn-border-color: var(--odms-primary);
+  --bs-btn-hover-bg: var(--odms-primary);
+  --bs-btn-hover-border-color: var(--odms-primary);
+  --bs-btn-active-bg: var(--odms-primary-dark);
+}
+
+.form-check-input:checked {
+  background-color: var(--odms-primary);
+  border-color: var(--odms-primary);
+}
+
+.pagination {
+  --bs-pagination-active-bg: var(--odms-primary);
+  --bs-pagination-active-border-color: var(--odms-primary);
+  --bs-pagination-color: var(--odms-blue);
+  --bs-pagination-hover-color: var(--odms-primary);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--odms-primary);
+}
+
+.odms-sortable-th {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.odms-sortable-th:hover {
+  color: var(--odms-primary) !important;
+}
+
+.odms-switch-lg {
+  width: 2.6rem !important;
+  height: 1.35rem !important;
+  cursor: pointer;
+}

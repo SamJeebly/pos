@@ -1,0 +1,231 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
+      <i class="bi bi-grid-1x2-fill text-primary"></i>
+      <span>Operations Overview</span>
+    </h4>
+    <p class="text-muted small mb-0" *ngIf="user">
+      Signed in as <span class="fw-semibold text-dark">{{ user.name }}</span> ({{ user.role_name }})
+      <span *ngIf="user.company_name"> &middot; {{ user.company_name }}</span>
+    </p>
+  </div>
+  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="loadSummary()" [disabled]="loading">
+    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+  </button>
+</div>
+
+<div *ngIf="error" class="alert alert-danger small d-flex align-items-center gap-2">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <span>{{ error }}</span>
+</div>
+
+<div *ngIf="loading" class="text-center py-5">
+  <div class="spinner-border text-primary" role="status"></div>
+  <div class="text-muted small mt-2">Loading live metrics...</div>
+</div>
+
+<!-- Super Admin Global View -->
+<ng-container *ngIf="!loading && summary && summary.scope === 'GLOBAL'">
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small">Total Companies</div>
+            <div class="fs-3 fw-bold">{{ summary.stats['total_companies'] || 0 }}</div>
+            <div class="small text-success">{{ summary.stats['active_companies'] || 0 }} active</div>
+          </div>
+          <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3">
+            <i class="bi bi-buildings-fill fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small">Company Users</div>
+            <div class="fs-3 fw-bold">{{ summary.stats['total_users'] || 0 }}</div>
+            <div class="small text-muted">Across all tenants</div>
+          </div>
+          <div class="rounded-3 bg-info bg-opacity-10 text-info p-3">
+            <i class="bi bi-people-fill fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small">Total Outlets</div>
+            <div class="fs-3 fw-bold">{{ summary.stats['total_outlets'] || 0 }}</div>
+            <div class="small text-muted">Multi-company hubs</div>
+          </div>
+          <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-3">
+            <i class="bi bi-shop-window fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small">Registered Riders</div>
+            <div class="fs-3 fw-bold">{{ summary.stats['total_riders'] || 0 }}</div>
+            <div class="small text-muted">OPEN &amp; Outlet-Linked</div>
+          </div>
+          <div class="rounded-3 bg-success bg-opacity-10 text-success p-3">
+            <i class="bi bi-bicycle fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-3">
+    <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+      <h6 class="fw-semibold mb-0">Recently Provisioned Companies</h6>
+      <a routerLink="/companies" class="btn btn-primary btn-sm">
+        <i class="bi bi-buildings me-1"></i>Manage Companies
+      </a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small text-uppercase text-muted">
+          <tr>
+            <th>Company</th>
+            <th>Code</th>
+            <th>Users</th>
+            <th>Outlets</th>
+            <th>Riders</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of summary.recent_companies">
+            <td>
+              <div class="fw-semibold">{{ c.name }}</div>
+              <div class="text-muted small">{{ c.email || '—' }}</div>
+            </td>
+            <td><span class="badge text-bg-light border">{{ c.code }}</span></td>
+            <td>{{ c.user_count }}</td>
+            <td>{{ c.outlet_count }}</td>
+            <td>{{ c.rider_count }}</td>
+            <td><app-status-badge [isActive]="c.is_active"></app-status-badge></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</ng-container>
+
+<!-- Company / Outlet-Scoped View -->
+<ng-container *ngIf="!loading && summary && summary.scope !== 'GLOBAL'">
+  <div *ngIf="summary.scope === 'OUTLET_SCOPED'" class="alert alert-info border-0 shadow-sm small d-flex align-items-center gap-2 mb-4">
+    <i class="bi bi-shield-lock-fill fs-5"></i>
+    <div>
+      <strong>Outlet-Scoped Access Active:</strong> You are viewing metrics and records restricted to your assigned outlet(s).
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3" *appHasPermission="'role.view'">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small">Company Roles</div>
+            <div class="fs-3 fw-bold">{{ summary.stats['total_roles'] || 0 }}</div>
+            <a routerLink="/roles" class="small text-decoration-none">Manage roles &rarr;</a>
+          </div>
+          <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3">
+            <i class="bi bi-shield-lock-fill fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3" *appHasPermission="'user.view'">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small">Company Users</div>
+            <div class="fs-3 fw-bold">{{ summary.stats['total_users'] || 0 }}</div>
+            <div class="small text-success">{{ summary.stats['active_users'] || 0 }} active</div>
+          </div>
+          <div class="rounded-3 bg-info bg-opacity-10 text-info p-3">
+            <i class="bi bi-people-fill fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3" *appHasPermission="'outlet.view'">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small">Outlets in Scope</div>
+            <div class="fs-3 fw-bold">{{ summary.stats['total_outlets'] || 0 }}</div>
+            <div class="small text-success">{{ summary.stats['active_outlets'] || 0 }} active</div>
+          </div>
+          <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-3">
+            <i class="bi bi-shop-window fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3" *appHasPermission="'rider.view'">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small">Riders in Scope</div>
+            <div class="fs-3 fw-bold">{{ summary.stats['total_riders'] || 0 }}</div>
+            <div class="small text-muted">
+              {{ summary.stats['open_riders'] || 0 }} Open &middot; {{ summary.stats['outlet_linked_riders'] || 0 }} Linked
+            </div>
+          </div>
+          <div class="rounded-3 bg-success bg-opacity-10 text-success p-3">
+            <i class="bi bi-bicycle fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Context & Permissions Card -->
+  <div class="card border-0 shadow-sm rounded-3" *ngIf="user">
+    <div class="card-header bg-white py-3">
+      <h6 class="fw-semibold mb-0">Your Active Session &amp; Permissions</h6>
+    </div>
+    <div class="card-body">
+      <div class="row g-3 small">
+        <div class="col-md-4">
+          <div class="text-muted">Company Context (Locked)</div>
+          <div class="fw-semibold">{{ user.company_name }}</div>
+        </div>
+        <div class="col-md-4">
+          <div class="text-muted">Assigned Role</div>
+          <div class="fw-semibold">{{ user.role_name }}</div>
+        </div>
+        <div class="col-md-4">
+          <div class="text-muted">Reporting Manager</div>
+          <div class="fw-semibold">{{ user.manager_name || 'None assigned' }}</div>
+        </div>
+        <div class="col-12" *ngIf="user.assigned_outlets.length > 0">
+          <div class="text-muted mb-1">Assigned Outlets</div>
+          <div class="d-flex flex-wrap gap-1">
+            <span *ngFor="let o of user.assigned_outlets" class="badge bg-info bg-opacity-10 text-info-emphasis border border-info-subtle px-2 py-1">
+              <i class="bi bi-shop me-1"></i>{{ o.name }}
+            </span>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="text-muted mb-1">Granted Permissions ({{ user.permissions.length }})</div>
+          <div class="d-flex flex-wrap gap-1">
+            <span *ngFor="let p of user.permissions" class="badge text-bg-light border text-secondary">{{ p }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>

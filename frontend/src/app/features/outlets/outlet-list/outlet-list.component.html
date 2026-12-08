@@ -1,0 +1,294 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
+      <i class="bi bi-shop-window text-primary"></i>
+      <span>Outlets</span>
+    </h4>
+    <p class="text-muted small mb-0">
+      Manage company branches and assign Outlet Managers. Outlet Managers only see their mapped outlets.
+    </p>
+  </div>
+  <button *appHasPermission="'outlet.create'" type="button" class="btn btn-primary d-inline-flex align-items-center gap-1" (click)="openCreateModal()">
+    <i class="bi bi-plus-circle-fill"></i>
+    <span>New Outlet</span>
+  </button>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+  <div class="card-body py-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" class="form-control" [formControl]="searchControl" placeholder="Search outlets by name, code, city, or address..." />
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()">
+          <option value="">All Statuses</option>
+          <option value="active">Active Only</option>
+          <option value="inactive">Inactive Only</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="error" class="alert alert-danger small">{{ error }}</div>
+
+<div class="card border-0 shadow-sm rounded-3">
+  <div class="card-body p-0">
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary spinner-border-sm me-2"></div>
+      <span class="small text-muted">Loading outlets...</span>
+    </div>
+
+    <app-empty-state
+      *ngIf="!loading && outlets.length === 0"
+      icon="bi-shop-window"
+      title="No outlets available"
+      subtitle="Create a new outlet or check your assigned outlet scope."
+    ></app-empty-state>
+
+    <div class="table-responsive" *ngIf="!loading && outlets.length > 0">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small text-uppercase text-muted">
+          <tr>
+            <th class="ps-3 odms-sortable-th" (click)="toggleSort('name')">
+              Outlet <i class="bi ms-1" [ngClass]="getSortIcon('name')"></i>
+            </th>
+            <th class="odms-sortable-th" (click)="toggleSort('code')">
+              Code <i class="bi ms-1" [ngClass]="getSortIcon('code')"></i>
+            </th>
+            <th class="odms-sortable-th" (click)="toggleSort('city')">
+              City &amp; Contact <i class="bi ms-1" [ngClass]="getSortIcon('city')"></i>
+            </th>
+            <th>Assigned Managers</th>
+            <th>Linked Riders</th>
+            <th class="odms-sortable-th" (click)="toggleSort('status')">
+              Status <i class="bi ms-1" [ngClass]="getSortIcon('status')"></i>
+            </th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of outlets">
+            <td class="ps-3">
+              <div class="fw-semibold">{{ o.name }}</div>
+              <div class="text-muted small">{{ o.address || '—' }}</div>
+            </td>
+            <td><span class="badge text-bg-light border">{{ o.code || '—' }}</span></td>
+            <td class="small">
+              <div>{{ o.city || '—' }}</div>
+              <div class="text-muted">{{ o.phone || '' }}</div>
+            </td>
+            <td>
+              <span *ngIf="o.managers.length === 0" class="text-muted small">Unassigned</span>
+              <div class="d-flex flex-wrap gap-1" *ngIf="o.managers.length > 0">
+                <span *ngFor="let m of o.managers" class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle">
+                  {{ m.name }}
+                </span>
+              </div>
+            </td>
+            <td><span class="badge text-bg-light border">{{ o.rider_count }}</span></td>
+            <td>
+              <div
+                *ngIf="permissions.hasPermission('outlet.toggle_status'); else staticOutletStatus"
+                class="form-check form-switch d-flex align-items-center gap-2 mb-0"
+              >
+                <input
+                  class="form-check-input odms-switch-lg"
+                  type="checkbox"
+                  role="switch"
+                  [checked]="o.is_active"
+                  (click)="toggleStatus(o, $event)"
+                  [title]="o.is_active ? 'Click to deactivate' : 'Click to activate'"
+                />
+                <span class="small fw-medium" [ngClass]="o.is_active ? 'text-success' : 'text-secondary'">
+                  {{ o.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+              <ng-template #staticOutletStatus>
+                <app-status-badge [isActive]="o.is_active"></app-status-badge>
+              </ng-template>
+            </td>
+            <td class="text-end pe-3">
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" (click)="openViewModal(o)" title="View Outlet Details" aria-label="View Outlet">
+                  <i class="bi bi-eye"></i>
+                </button>
+                <button
+                  *appHasPermission="'outlet.assign_manager'"
+                  type="button"
+                  class="btn btn-outline-info"
+                  (click)="openManagersModal(o)"
+                  title="Assign Outlet Managers"
+                  aria-label="Assign Outlet Managers"
+                >
+                  <i class="bi bi-person-gear"></i>
+                </button>
+                <button *appHasPermission="'outlet.update'" type="button" class="btn btn-outline-primary" (click)="openEditModal(o)" title="Edit Outlet" aria-label="Edit Outlet">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-3 pb-3" *ngIf="!loading && outlets.length > 0">
+      <app-pagination
+        [pagination]="pagination"
+        (pageChange)="onPageChange($event)"
+        (perPageChange)="onPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit Outlet Modal -->
+<div *ngIf="showModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold">{{ editingOutlet ? 'Edit Outlet' : 'Create Outlet' }}</h5>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="modal-body">
+          <div *ngIf="formError" class="alert alert-danger small py-2">{{ formError }}</div>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label small fw-semibold">Outlet Name *</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="name"
+                placeholder="e.g. Dubai Marina Hub"
+                [class.is-invalid]="form.get('name')?.touched && form.get('name')?.invalid"
+              />
+              <div class="invalid-feedback">Outlet name is required.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Code</label>
+              <input type="text" class="form-control" formControlName="code" placeholder="DXB-MRN" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">City</label>
+              <input type="text" class="form-control" formControlName="city" placeholder="Dubai" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Phone</label>
+              <input type="text" class="form-control" formControlName="phone" placeholder="+971-4-555-0101" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Address</label>
+              <input type="text" class="form-control" formControlName="address" placeholder="Tower, Street, Area" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-light border" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+            {{ editingOutlet ? 'Save Outlet' : 'Create Outlet' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Outlet Managers Modal -->
+<div *ngIf="showManagersModal && selectedOutletForManagers" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold">Assign Outlet Managers</h5>
+        <button type="button" class="btn-close" (click)="showManagersModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-3">
+          Select company users who can manage <strong class="text-dark">{{ selectedOutletForManagers.name }}</strong>:
+        </p>
+        <div class="border rounded-3 p-2" style="max-height: 260px; overflow-y: auto;">
+          <div *ngIf="companyUsers.length === 0" class="text-muted small text-center py-3">
+            No active company users available.
+          </div>
+          <div class="form-check py-1 px-2 ms-3 border-bottom border-light" *ngFor="let u of companyUsers">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              [id]="'om-user-' + u.id"
+              [checked]="isManagerSelected(u.id)"
+              (change)="toggleManagerSelection(u.id)"
+            />
+            <label class="form-check-label small w-100" [for]="'om-user-' + u.id">
+              <span class="fw-medium">{{ u.name }}</span>
+              <span class="text-muted ms-1">({{ u.role_name }})</span>
+              <span class="d-block text-muted" style="font-size: 0.74rem;">{{ u.email }}</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-light border" (click)="showManagersModal = false"><i class="bi bi-x-lg me-1"></i>Cancel</button>
+        <button type="button" class="btn btn-primary" [disabled]="savingManagers" (click)="saveManagers()">
+          <span *ngIf="savingManagers" class="spinner-border spinner-border-sm me-1"></span>
+          <i *ngIf="!savingManagers" class="bi bi-check2-circle me-1"></i>
+          Save Managers
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- View Outlet Details Modal -->
+<div *ngIf="viewingOutlet" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+          <i class="bi bi-shop-window text-primary"></i>
+          <span>{{ viewingOutlet.name }}</span>
+        </h5>
+        <button type="button" class="btn-close" (click)="closeViewModal()"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="text-muted">Outlet Code</div>
+            <div class="fw-semibold">{{ viewingOutlet.code || '—' }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Status</div>
+            <app-status-badge [isActive]="viewingOutlet.is_active"></app-status-badge>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-geo-alt me-1"></i>City</div>
+            <div class="fw-medium">{{ viewingOutlet.city || '—' }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-telephone me-1"></i>Phone</div>
+            <div class="fw-medium">{{ viewingOutlet.phone || '—' }}</div>
+          </div>
+          <div class="col-12">
+            <div class="text-muted">Address</div>
+            <div class="fw-medium">{{ viewingOutlet.address || '—' }}</div>
+          </div>
+          <div class="col-12">
+            <div class="text-muted mb-1"><i class="bi bi-people me-1"></i>Assigned Outlet Managers</div>
+            <span *ngIf="viewingOutlet.managers.length === 0" class="text-muted">None assigned</span>
+            <div class="d-flex flex-wrap gap-1" *ngIf="viewingOutlet.managers.length > 0">
+              <span *ngFor="let m of viewingOutlet.managers" class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle">{{ m.name }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-light border" (click)="closeViewModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

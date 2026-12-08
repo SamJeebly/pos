@@ -1,0 +1,302 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
+      <i class="bi bi-people-fill text-primary"></i>
+      <span>Users &amp; Reporting Managers</span>
+    </h4>
+    <p class="text-muted small mb-0">
+      Manage users within <span class="fw-semibold text-dark">{{ currentUser?.company_name }}</span>, assign roles, reporting managers, and outlet scope.
+    </p>
+  </div>
+  <button *appHasPermission="'user.create'" type="button" class="btn btn-primary d-inline-flex align-items-center gap-1" (click)="openCreateModal()">
+    <i class="bi bi-person-plus-fill"></i>
+    <span>New User</span>
+  </button>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+  <div class="card-body py-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" class="form-control" [formControl]="searchControl" placeholder="Search by name, email, or phone..." />
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" [(ngModel)]="roleFilter" (ngModelChange)="onFilterChange()">
+          <option value="">All Roles</option>
+          <option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+          <option value="">All Statuses</option>
+          <option value="active">Active Only</option>
+          <option value="inactive">Inactive Only</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="error" class="alert alert-danger small">{{ error }}</div>
+
+<div class="card border-0 shadow-sm rounded-3">
+  <div class="card-body p-0">
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary spinner-border-sm me-2"></div>
+      <span class="small text-muted">Loading users...</span>
+    </div>
+
+    <app-empty-state
+      *ngIf="!loading && users.length === 0"
+      icon="bi-people"
+      title="No users found"
+      subtitle="Add team members and assign their role, reporting manager, and outlets."
+    ></app-empty-state>
+
+    <div class="table-responsive" *ngIf="!loading && users.length > 0">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small text-uppercase text-muted">
+          <tr>
+            <th class="ps-3 odms-sortable-th" (click)="toggleSort('name')">
+              User <i class="bi ms-1" [ngClass]="getSortIcon('name')"></i>
+            </th>
+            <th class="odms-sortable-th" (click)="toggleSort('role')">
+              Role <i class="bi ms-1" [ngClass]="getSortIcon('role')"></i>
+            </th>
+            <th class="odms-sortable-th" (click)="toggleSort('manager')">
+              Reporting Manager <i class="bi ms-1" [ngClass]="getSortIcon('manager')"></i>
+            </th>
+            <th>Assigned Outlets</th>
+            <th class="odms-sortable-th" (click)="toggleSort('status')">
+              Status <i class="bi ms-1" [ngClass]="getSortIcon('status')"></i>
+            </th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let u of users">
+            <td class="ps-3">
+              <div class="d-flex align-items-center gap-2">
+                <div class="odms-avatar rounded-circle bg-primary bg-opacity-10 text-primary fw-semibold d-flex align-items-center justify-content-center flex-shrink-0">
+                  {{ u.name | initials }}
+                </div>
+                <div>
+                  <div class="fw-semibold">{{ u.name }}</div>
+                  <div class="text-muted small">{{ u.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary-subtle">
+                {{ u.role_name }}
+              </span>
+            </td>
+            <td class="small">{{ u.manager_name || '—' }}</td>
+            <td>
+              <span *ngIf="u.is_company_admin" class="badge text-bg-light border text-secondary">All Company Outlets</span>
+              <ng-container *ngIf="!u.is_company_admin">
+                <span *ngIf="u.assigned_outlets.length === 0" class="text-muted small">None</span>
+                <div class="d-flex flex-wrap gap-1" *ngIf="u.assigned_outlets.length > 0">
+                  <span *ngFor="let o of u.assigned_outlets" class="badge bg-info bg-opacity-10 text-info-emphasis border border-info-subtle">
+                    {{ o.name }}
+                  </span>
+                </div>
+              </ng-container>
+            </td>
+            <td>
+              <div
+                *ngIf="u.id !== currentUser?.id && permissions.hasPermission('user.toggle_status'); else staticUserStatus"
+                class="form-check form-switch d-flex align-items-center gap-2 mb-0"
+              >
+                <input
+                  class="form-check-input odms-switch-lg"
+                  type="checkbox"
+                  role="switch"
+                  [checked]="u.is_active"
+                  (click)="toggleStatus(u, $event)"
+                  [title]="u.is_active ? 'Click to deactivate' : 'Click to activate'"
+                />
+                <span class="small fw-medium" [ngClass]="u.is_active ? 'text-success' : 'text-secondary'">
+                  {{ u.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+              <ng-template #staticUserStatus>
+                <app-status-badge [isActive]="u.is_active"></app-status-badge>
+              </ng-template>
+            </td>
+            <td class="text-end pe-3">
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" (click)="openViewModal(u)" title="View User Details" aria-label="View User">
+                  <i class="bi bi-eye"></i>
+                </button>
+                <button *appHasPermission="['user.update', 'user.assign_manager']" type="button" class="btn btn-outline-primary" (click)="openEditModal(u)" title="Edit User" aria-label="Edit User">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-3 pb-3" *ngIf="!loading && users.length > 0">
+      <app-pagination
+        [pagination]="pagination"
+        (pageChange)="onPageChange($event)"
+        (perPageChange)="onPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit User Modal -->
+<div *ngIf="showModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold">{{ editingUser ? 'Edit User' : 'Create User' }}</h5>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="modal-body">
+          <div *ngIf="formError" class="alert alert-danger small py-2">{{ formError }}</div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Full Name *</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="name"
+                placeholder="e.g. Neha Verma"
+                [class.is-invalid]="form.get('name')?.touched && form.get('name')?.invalid"
+              />
+              <div class="invalid-feedback">Name is required.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email Address *</label>
+              <input
+                type="email"
+                class="form-control"
+                formControlName="email"
+                placeholder="user@company.local"
+                [class.is-invalid]="form.get('email')?.touched && form.get('email')?.invalid"
+              />
+              <div class="invalid-feedback">Valid unique email is required.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Phone</label>
+              <input type="text" class="form-control" formControlName="phone" placeholder="+971-50-000-0000" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">
+                Password {{ editingUser ? '(leave blank to keep current)' : '*' }}
+              </label>
+              <input
+                type="password"
+                class="form-control"
+                formControlName="password"
+                placeholder="Min 6 characters"
+                [class.is-invalid]="form.get('password')?.touched && form.get('password')?.invalid"
+              />
+              <div class="invalid-feedback">Password must be at least 6 characters.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Role *</label>
+              <select
+                class="form-select"
+                formControlName="role_id"
+                [class.is-invalid]="form.get('role_id')?.touched && form.get('role_id')?.invalid"
+              >
+                <option value="">Select role...</option>
+                <option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option>
+              </select>
+              <div class="invalid-feedback">Please assign a role.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Reporting Manager (Optional)</label>
+              <select
+                class="form-select"
+                formControlName="manager_id"
+                [class.is-invalid]="form.get('manager_id')?.touched && form.get('manager_id')?.invalid"
+              >
+                <option value="">No reporting manager</option>
+                <option *ngFor="let m of managers" [value]="m.id">{{ m.name }} ({{ m.role_name }})</option>
+              </select>
+              <div class="invalid-feedback">User cannot report to themselves.</div>
+            </div>
+            <div class="col-12" *ngIf="outlets.length > 0">
+              <label class="form-label small fw-semibold">Assigned Outlets (Outlet Manager Scope)</label>
+              <app-outlet-selector
+                [outlets]="outlets"
+                [selectedIds]="form.get('outlet_ids')?.value || []"
+                idPrefix="user-form"
+                (selectedIdsChange)="onOutletIdsChange($event)"
+              ></app-outlet-selector>
+              <div class="form-text small">Assign outlets to restrict Outlet Managers to specific branches.</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-light border" (click)="closeModal()"><i class="bi bi-x-lg me-1"></i>Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!saving" class="bi bi-check2-circle me-1"></i>
+            {{ editingUser ? 'Save User' : 'Create User' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- View User Details Modal -->
+<div *ngIf="viewingUser" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+          <i class="bi bi-person-badge text-primary"></i>
+          <span>{{ viewingUser.name }}</span>
+        </h5>
+        <button type="button" class="btn-close" (click)="closeViewModal()"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-envelope me-1"></i>Email</div>
+            <div class="fw-medium">{{ viewingUser.email }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-telephone me-1"></i>Phone</div>
+            <div class="fw-medium">{{ viewingUser.phone || '—' }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-shield-check me-1"></i>Role</div>
+            <div class="fw-semibold">{{ viewingUser.role_name }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-person-up me-1"></i>Reporting Manager</div>
+            <div class="fw-medium">{{ viewingUser.manager_name || 'None assigned' }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Status</div>
+            <app-status-badge [isActive]="viewingUser.is_active"></app-status-badge>
+          </div>
+          <div class="col-12" *ngIf="viewingUser.assigned_outlets.length > 0">
+            <div class="text-muted mb-1"><i class="bi bi-shop me-1"></i>Assigned Outlets</div>
+            <div class="d-flex flex-wrap gap-1">
+              <span *ngFor="let o of viewingUser.assigned_outlets" class="badge bg-info bg-opacity-10 text-info-emphasis border border-info-subtle">{{ o.name }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-light border" (click)="closeViewModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

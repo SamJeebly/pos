@@ -1,0 +1,286 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
+      <i class="bi bi-buildings-fill text-primary"></i>
+      <span>Companies</span>
+    </h4>
+    <p class="text-muted small mb-0">Super Admin global tenant registry. Creating a company automatically provisions one Company Admin.</p>
+  </div>
+  <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1" (click)="openCreateModal()">
+    <i class="bi bi-plus-circle-fill"></i>
+    <span>New Company</span>
+  </button>
+</div>
+
+<!-- Search & Filter Toolbar -->
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+  <div class="card-body py-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+          <input
+            type="text"
+            class="form-control"
+            [formControl]="searchControl"
+            placeholder="Search by company name, code, or email..."
+          />
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()">
+          <option value="">All Statuses</option>
+          <option value="active">Active Only</option>
+          <option value="inactive">Inactive Only</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="error" class="alert alert-danger small">{{ error }}</div>
+
+<div class="card border-0 shadow-sm rounded-3">
+  <div class="card-body p-0">
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary spinner-border-sm me-2"></div>
+      <span class="small text-muted">Loading companies...</span>
+    </div>
+
+    <app-empty-state
+      *ngIf="!loading && companies.length === 0"
+      icon="bi-buildings"
+      title="No companies found"
+      subtitle="Create your first company to provision its workspace and Company Admin."
+    ></app-empty-state>
+
+    <div class="table-responsive" *ngIf="!loading && companies.length > 0">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small text-uppercase text-muted">
+          <tr>
+            <th class="ps-3 odms-sortable-th" (click)="toggleSort('name')">
+              Company <i class="bi ms-1" [ngClass]="getSortIcon('name')"></i>
+            </th>
+            <th class="odms-sortable-th" (click)="toggleSort('code')">
+              Code <i class="bi ms-1" [ngClass]="getSortIcon('code')"></i>
+            </th>
+            <th class="odms-sortable-th" (click)="toggleSort('email')">
+              Contact <i class="bi ms-1" [ngClass]="getSortIcon('email')"></i>
+            </th>
+            <th>Resources</th>
+            <th class="odms-sortable-th" (click)="toggleSort('status')">
+              Status <i class="bi ms-1" [ngClass]="getSortIcon('status')"></i>
+            </th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of companies">
+            <td class="ps-3">
+              <div class="fw-semibold">{{ c.name }}</div>
+              <div class="text-muted small">{{ c.address || '—' }}</div>
+            </td>
+            <td><span class="badge text-bg-light border">{{ c.code }}</span></td>
+            <td class="small">
+              <div>{{ c.email || '—' }}</div>
+              <div class="text-muted">{{ c.phone || '' }}</div>
+            </td>
+            <td class="small">
+              <span class="badge bg-info bg-opacity-10 text-info-emphasis me-1">{{ c.user_count || 0 }} Users</span>
+              <span class="badge bg-warning bg-opacity-10 text-warning-emphasis me-1">{{ c.outlet_count || 0 }} Outlets</span>
+              <span class="badge bg-success bg-opacity-10 text-success-emphasis">{{ c.rider_count || 0 }} Riders</span>
+            </td>
+            <td>
+              <div class="form-check form-switch d-flex align-items-center gap-2 mb-0">
+                <input
+                  class="form-check-input odms-switch-lg"
+                  type="checkbox"
+                  role="switch"
+                  [checked]="c.is_active"
+                  (click)="toggleStatus(c, $event)"
+                  [title]="c.is_active ? 'Click to deactivate' : 'Click to activate'"
+                />
+                <span class="small fw-medium" [ngClass]="c.is_active ? 'text-success' : 'text-secondary'">
+                  {{ c.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+            </td>
+            <td class="text-end pe-3">
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" (click)="openViewModal(c)" title="View Company Details" aria-label="View Company">
+                  <i class="bi bi-eye"></i>
+                </button>
+                <button type="button" class="btn btn-outline-primary" (click)="openEditModal(c)" title="Edit Company" aria-label="Edit Company">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-3 pb-3" *ngIf="!loading && companies.length > 0">
+      <app-pagination
+        [pagination]="pagination"
+        (pageChange)="onPageChange($event)"
+        (perPageChange)="onPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit Company Modal -->
+<div *ngIf="showModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold">
+          {{ editingCompany ? 'Edit Company' : 'Create Company & Initial Company Admin' }}
+        </h5>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="modal-body">
+          <div *ngIf="formError" class="alert alert-danger small py-2">{{ formError }}</div>
+
+          <h6 class="text-uppercase text-muted small fw-semibold mb-3">Company Details</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-7">
+              <label class="form-label small fw-semibold">Company Name *</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="name"
+                placeholder="e.g. Swift Express Logistics"
+                [class.is-invalid]="form.get('name')?.touched && form.get('name')?.invalid"
+              />
+              <div class="invalid-feedback">Company name is required.</div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold">Company Code</label>
+              <input type="text" class="form-control" formControlName="code" placeholder="Auto-generated if empty" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Contact Email</label>
+              <input type="email" class="form-control" formControlName="email" placeholder="ops@company.com" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Phone</label>
+              <input type="text" class="form-control" formControlName="phone" placeholder="+971-4-555-0100" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Address</label>
+              <input type="text" class="form-control" formControlName="address" placeholder="Street, City, Country" />
+            </div>
+          </div>
+
+          <ng-container *ngIf="!editingCompany">
+            <div class="border-top pt-3">
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <h6 class="text-uppercase text-primary small fw-semibold mb-0">
+                  <i class="bi bi-person-badge me-1"></i>Initial Company Admin (Atomic Transaction)
+                </h6>
+                <span class="badge bg-primary bg-opacity-10 text-primary">Auto-Provisioned</span>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Admin Full Name *</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="admin_name"
+                    placeholder="e.g. Priya Sharma"
+                    [class.is-invalid]="form.get('admin_name')?.touched && form.get('admin_name')?.invalid"
+                  />
+                  <div class="invalid-feedback">Admin name is required.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Admin Email *</label>
+                  <input
+                    type="email"
+                    class="form-control"
+                    formControlName="admin_email"
+                    placeholder="admin@company.com"
+                    [class.is-invalid]="form.get('admin_email')?.touched && form.get('admin_email')?.invalid"
+                  />
+                  <div class="invalid-feedback">Valid unique admin email is required.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Temporary Password *</label>
+                  <input
+                    type="password"
+                    class="form-control"
+                    formControlName="admin_password"
+                    placeholder="Minimum 6 characters"
+                    [class.is-invalid]="form.get('admin_password')?.touched && form.get('admin_password')?.invalid"
+                  />
+                  <div class="invalid-feedback">Password must be at least 6 characters.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Admin Phone</label>
+                  <input type="text" class="form-control" formControlName="admin_phone" placeholder="+971-50-000-0000" />
+                </div>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-light border" (click)="closeModal()"><i class="bi bi-x-lg me-1"></i>Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!saving" class="bi bi-check2-circle me-1"></i>
+            {{ editingCompany ? 'Save Changes' : 'Create Company & Admin' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- View Company Details Modal -->
+<div *ngIf="viewingCompany" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+          <i class="bi bi-buildings text-primary"></i>
+          <span>{{ viewingCompany.name }}</span>
+        </h5>
+        <button type="button" class="btn-close" (click)="closeViewModal()"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="text-muted">Company Code</div>
+            <div class="fw-semibold">{{ viewingCompany.code }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Status</div>
+            <app-status-badge [isActive]="viewingCompany.is_active"></app-status-badge>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-envelope me-1"></i>Email</div>
+            <div class="fw-medium">{{ viewingCompany.email || '—' }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-telephone me-1"></i>Phone</div>
+            <div class="fw-medium">{{ viewingCompany.phone || '—' }}</div>
+          </div>
+          <div class="col-12">
+            <div class="text-muted"><i class="bi bi-geo-alt me-1"></i>Address</div>
+            <div class="fw-medium">{{ viewingCompany.address || '—' }}</div>
+          </div>
+          <div class="col-12 pt-2 border-top d-flex gap-2 flex-wrap">
+            <span class="badge bg-info bg-opacity-10 text-info-emphasis px-2 py-1"><i class="bi bi-people me-1"></i>{{ viewingCompany.user_count || 0 }} Users</span>
+            <span class="badge bg-warning bg-opacity-10 text-warning-emphasis px-2 py-1"><i class="bi bi-shop me-1"></i>{{ viewingCompany.outlet_count || 0 }} Outlets</span>
+            <span class="badge bg-success bg-opacity-10 text-success-emphasis px-2 py-1"><i class="bi bi-bicycle me-1"></i>{{ viewingCompany.rider_count || 0 }} Riders</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-light border" (click)="closeViewModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,217 @@
+{
+  "info": {
+    "name": "ODMS — Order Delivery Management System MVP API",
+    "description": "Postman collection covering Auth, Companies, Roles, Users, Outlets, and Riders with automatic JWT variable capture.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5001" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Super Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.access_token) { pm.collectionVariables.set('token', res.data.access_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"superadmin@odms.local\",\n  \"password\": \"Admin@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Company Admin - Jeebly Demo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.access_token) { pm.collectionVariables.set('token', res.data.access_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@jeebly-demo.local\",\n  \"password\": \"Admin@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Current User (/me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Companies (Super Admin)",
+      "item": [
+        {
+          "name": "List Companies",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies?page=1&per_page=10" }
+        },
+        {
+          "name": "Create Company + Company Admin (Atomic)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/companies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Swift Delivery LLC\",\n  \"code\": \"SWIFT_DLV\",\n  \"email\": \"ops@swift.local\",\n  \"phone\": \"+971-4-555-0999\",\n  \"address\": \"Dubai Internet City\",\n  \"admin_name\": \"Karan Mehta\",\n  \"admin_email\": \"admin@swift.local\",\n  \"admin_password\": \"Admin@123\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roles & Permissions",
+      "item": [
+        {
+          "name": "Get Fixed Permission Catalogue",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/permissions" }
+        },
+        {
+          "name": "List Company Roles",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/roles" }
+        },
+        {
+          "name": "Create Custom Role",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/roles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fleet Supervisor\",\n  \"description\": \"Manages riders and views outlets\",\n  \"permissions\": [\"outlet.view\", \"rider.view\", \"rider.create\", \"rider.update\", \"rider.assign_outlet\"]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "List Company Users",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users?page=1&per_page=10" }
+        },
+        {
+          "name": "List Eligible Reporting Managers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/managers" }
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Neha Verma\",\n  \"email\": \"neha@jeebly-demo.local\",\n  \"phone\": \"+971-50-444-5555\",\n  \"password\": \"User@123\",\n  \"role_id\": 3,\n  \"manager_id\": 2,\n  \"outlet_ids\": [1]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Outlets",
+      "item": [
+        {
+          "name": "List Outlets (Scoped)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/outlets?page=1&per_page=10" }
+        },
+        {
+          "name": "Create Outlet",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/outlets",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sharjah Al Majaz Hub\",\n  \"code\": \"SHJ-MJZ\",\n  \"city\": \"Sharjah\",\n  \"address\": \"Corniche St\",\n  \"phone\": \"+971-6-555-0199\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Assign Outlet Managers",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/outlets/1/managers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manager_ids\": [3]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Riders",
+      "item": [
+        {
+          "name": "List Riders (Scoped)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/riders?page=1&per_page=10" }
+        },
+        {
+          "name": "Create OPEN Rider",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/riders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Salman Ali\",\n  \"phone\": \"+971-55-800-1122\",\n  \"vehicle_type\": \"Motorbike\",\n  \"vehicle_number\": \"DXB-X-9901\",\n  \"category\": \"OPEN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create OUTLET_LINKED Rider",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/riders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Deepak Joshi\",\n  \"phone\": \"+971-55-800-3344\",\n  \"vehicle_type\": \"Scooter\",\n  \"vehicle_number\": \"DXB-Y-5520\",\n  \"category\": \"OUTLET_LINKED\",\n  \"outlet_ids\": [1]\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

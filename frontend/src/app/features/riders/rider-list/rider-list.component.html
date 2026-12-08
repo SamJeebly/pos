@@ -1,0 +1,317 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
+      <i class="bi bi-bicycle text-primary"></i>
+      <span>Riders &amp; Fleet Mapping</span>
+    </h4>
+    <p class="text-muted small mb-0">
+      Manage company-wide <strong>OPEN</strong> riders and branch-specific <strong>OUTLET_LINKED</strong> riders.
+    </p>
+  </div>
+  <button *appHasPermission="'rider.create'" type="button" class="btn btn-primary d-inline-flex align-items-center gap-1" (click)="openCreateModal()">
+    <i class="bi bi-plus-circle-fill"></i>
+    <span>New Rider</span>
+  </button>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+  <div class="card-body py-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" class="form-control" [formControl]="searchControl" placeholder="Search name, phone, vehicle..." />
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" [(ngModel)]="categoryFilter" (ngModelChange)="onFilterChange()">
+          <option value="">All Categories</option>
+          <option value="OPEN">OPEN (Company-Wide)</option>
+          <option value="OUTLET_LINKED">OUTLET_LINKED</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" [(ngModel)]="outletFilter" (ngModelChange)="onFilterChange()">
+          <option value="">All Outlets</option>
+          <option *ngFor="let o of outlets" [value]="o.id">{{ o.name }}</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select form-select-sm" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="error" class="alert alert-danger small">{{ error }}</div>
+
+<div class="card border-0 shadow-sm rounded-3">
+  <div class="card-body p-0">
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary spinner-border-sm me-2"></div>
+      <span class="small text-muted">Loading riders...</span>
+    </div>
+
+    <app-empty-state
+      *ngIf="!loading && riders.length === 0"
+      icon="bi-bicycle"
+      title="No riders found"
+      subtitle="Register an OPEN rider or map an OUTLET_LINKED rider to one or more outlets."
+    ></app-empty-state>
+
+    <div class="table-responsive" *ngIf="!loading && riders.length > 0">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small text-uppercase text-muted">
+          <tr>
+            <th class="ps-3 odms-sortable-th" (click)="toggleSort('name')">
+              Rider <i class="bi ms-1" [ngClass]="getSortIcon('name')"></i>
+            </th>
+            <th class="odms-sortable-th" (click)="toggleSort('vehicle_type')">
+              Vehicle <i class="bi ms-1" [ngClass]="getSortIcon('vehicle_type')"></i>
+            </th>
+            <th class="odms-sortable-th" (click)="toggleSort('category')">
+              Category <i class="bi ms-1" [ngClass]="getSortIcon('category')"></i>
+            </th>
+            <th>Mapped Outlets</th>
+            <th class="odms-sortable-th" (click)="toggleSort('status')">
+              Status <i class="bi ms-1" [ngClass]="getSortIcon('status')"></i>
+            </th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of riders">
+            <td class="ps-3">
+              <div class="fw-semibold">{{ r.name }}</div>
+              <div class="text-muted small">{{ r.phone }} <span *ngIf="r.email">&middot; {{ r.email }}</span></div>
+            </td>
+            <td class="small">
+              <div>{{ r.vehicle_type || '—' }}</div>
+              <div class="text-muted">{{ r.vehicle_number || '' }}</div>
+            </td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                [ngClass]="
+                  r.category === 'OPEN'
+                    ? 'bg-success bg-opacity-10 text-success border border-success-subtle'
+                    : 'bg-warning bg-opacity-10 text-warning-emphasis border border-warning-subtle'
+                "
+              >
+                {{ r.category | riderCategory }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="r.category === 'OPEN'" class="text-muted small">Company-Wide</span>
+              <div class="d-flex flex-wrap gap-1" *ngIf="r.category === 'OUTLET_LINKED'">
+                <span *ngFor="let o of r.outlets" class="badge bg-info bg-opacity-10 text-info-emphasis border border-info-subtle">
+                  {{ o.name }}
+                </span>
+              </div>
+            </td>
+            <td>
+              <div
+                *ngIf="permissions.hasPermission('rider.toggle_status'); else staticRiderStatus"
+                class="form-check form-switch d-flex align-items-center gap-2 mb-0"
+              >
+                <input
+                  class="form-check-input odms-switch-lg"
+                  type="checkbox"
+                  role="switch"
+                  [checked]="r.is_active"
+                  (click)="toggleStatus(r, $event)"
+                  [title]="r.is_active ? 'Click to deactivate' : 'Click to activate'"
+                />
+                <span class="small fw-medium" [ngClass]="r.is_active ? 'text-success' : 'text-secondary'">
+                  {{ r.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+              <ng-template #staticRiderStatus>
+                <app-status-badge [isActive]="r.is_active"></app-status-badge>
+              </ng-template>
+            </td>
+            <td class="text-end pe-3">
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" (click)="openViewModal(r)" title="View Rider Details" aria-label="View Rider">
+                  <i class="bi bi-eye"></i>
+                </button>
+                <button *appHasPermission="'rider.update'" type="button" class="btn btn-outline-primary" (click)="openEditModal(r)" title="Edit Rider" aria-label="Edit Rider">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-3 pb-3" *ngIf="!loading && riders.length > 0">
+      <app-pagination
+        [pagination]="pagination"
+        (pageChange)="onPageChange($event)"
+        (perPageChange)="onPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit Rider Modal -->
+<div *ngIf="showModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold">{{ editingRider ? 'Edit Rider' : 'Register Rider' }}</h5>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="modal-body">
+          <div *ngIf="formError" class="alert alert-danger small py-2">{{ formError }}</div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Rider Name *</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="name"
+                placeholder="e.g. Rashid Khan"
+                [class.is-invalid]="form.get('name')?.touched && form.get('name')?.invalid"
+              />
+              <div class="invalid-feedback">Rider name is required.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Phone *</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="phone"
+                placeholder="+971-55-900-1001"
+                [class.is-invalid]="form.get('phone')?.touched && form.get('phone')?.invalid"
+              />
+              <div class="invalid-feedback">Phone number is required.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Email</label>
+              <input type="email" class="form-control" formControlName="email" placeholder="rider@company.local" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Vehicle Type</label>
+              <select class="form-select" formControlName="vehicle_type">
+                <option value="Motorbike">Motorbike</option>
+                <option value="Scooter">Scooter</option>
+                <option value="Car">Car</option>
+                <option value="Van">Van</option>
+                <option value="Bicycle">Bicycle</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Vehicle Number</label>
+              <input type="text" class="form-control" formControlName="vehicle_number" placeholder="DXB-A-4821" />
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Rider Category *</label>
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="card p-3 border cursor-pointer h-100" [class.border-primary]="form.get('category')?.value === 'OPEN'">
+                    <div class="form-check mb-0">
+                      <input class="form-check-input" type="radio" formControlName="category" value="OPEN" id="catOpen" />
+                      <span class="form-check-label fw-semibold small">OPEN (Company-Wide)</span>
+                      <div class="text-muted" style="font-size: 0.76rem;">No outlet mapping required; available across company operations.</div>
+                    </div>
+                  </label>
+                </div>
+                <div class="col-md-6">
+                  <label class="card p-3 border cursor-pointer h-100" [class.border-primary]="form.get('category')?.value === 'OUTLET_LINKED'">
+                    <div class="form-check mb-0">
+                      <input class="form-check-input" type="radio" formControlName="category" value="OUTLET_LINKED" id="catLinked" />
+                      <span class="form-check-label fw-semibold small">OUTLET_LINKED</span>
+                      <div class="text-muted" style="font-size: 0.76rem;">Requires at least one same-company outlet mapping.</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Conditional Outlet Selector -->
+            <div class="col-12" *ngIf="isOutletLinkedSelected">
+              <label class="form-label small fw-semibold">Mapped Outlets *</label>
+              <app-outlet-selector
+                [outlets]="outlets"
+                [selectedIds]="form.get('outlet_ids')?.value || []"
+                idPrefix="rider-form"
+                (selectedIdsChange)="onOutletIdsChange($event)"
+              ></app-outlet-selector>
+              <div
+                class="text-danger small mt-1"
+                *ngIf="form.errors?.['outletRequiredForLinkedRider'] && (form.touched || form.dirty)"
+              >
+                At least one outlet must be selected for an OUTLET_LINKED rider.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-light border" (click)="closeModal()"><i class="bi bi-x-lg me-1"></i>Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!saving" class="bi bi-check2-circle me-1"></i>
+            {{ editingRider ? 'Save Rider' : 'Register Rider' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- View Rider Details Modal -->
+<div *ngIf="viewingRider" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+          <i class="bi bi-bicycle text-primary"></i>
+          <span>{{ viewingRider.name }}</span>
+        </h5>
+        <button type="button" class="btn-close" (click)="closeViewModal()"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-telephone me-1"></i>Phone</div>
+            <div class="fw-medium">{{ viewingRider.phone }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-envelope me-1"></i>Email</div>
+            <div class="fw-medium">{{ viewingRider.email || '—' }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted"><i class="bi bi-truck-front me-1"></i>Vehicle</div>
+            <div class="fw-medium">{{ viewingRider.vehicle_type || '—' }} {{ viewingRider.vehicle_number ? '(' + viewingRider.vehicle_number + ')' : '' }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Status</div>
+            <app-status-badge [isActive]="viewingRider.is_active"></app-status-badge>
+          </div>
+          <div class="col-12">
+            <div class="text-muted">Category</div>
+            <div class="fw-semibold">{{ viewingRider.category | riderCategory }}</div>
+          </div>
+          <div class="col-12" *ngIf="viewingRider.category === 'OUTLET_LINKED'">
+            <div class="text-muted mb-1"><i class="bi bi-shop me-1"></i>Mapped Outlets</div>
+            <div class="d-flex flex-wrap gap-1">
+              <span *ngFor="let o of viewingRider.outlets" class="badge bg-info bg-opacity-10 text-info-emphasis border border-info-subtle">{{ o.name }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-light border" (click)="closeViewModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
